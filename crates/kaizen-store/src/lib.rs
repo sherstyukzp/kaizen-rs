@@ -9,6 +9,7 @@
 mod accounts;
 mod error;
 mod records;
+pub mod views;
 
 pub use records::Author;
 
