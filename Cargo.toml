@@ -10,10 +10,19 @@ repository = "https://github.com/sherstyukzp/kaizen-rs"
 publish = false
 
 [workspace.dependencies]
+kaizen-api = { path = "crates/kaizen-api" }
 kaizen-domain = { path = "crates/kaizen-domain" }
 kaizen-store = { path = "crates/kaizen-store" }
 kaizen-sync = { path = "crates/kaizen-sync" }
 
+argon2 = "0.6"
+axum = "0.8"
+base64 = "0.23"
+rand = "0.10"
+sha2 = "0.11"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["cors", "limit", "trace"] }
+http-body-util = "0.1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 chrono-tz = "0.10"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }

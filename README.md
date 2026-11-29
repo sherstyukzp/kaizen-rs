@@ -13,8 +13,9 @@ on anything from a Raspberry Pi to a desktop.
 | `kaizen-domain` | Entities, validation and business rules (no I/O) |
 | `kaizen-sync` | Sync protocol: records, mutations, push/pull messages |
 | `kaizen-store` | SQLite storage: users, tokens, invites and synced records |
+| `kaizen-api` | HTTP API `/v1`: auth, CRUD, views, sync |
 
-More crates (`kaizen-api`, `kaizen-mcp`,
+More crates (`kaizen-mcp`,
 `kaizen-server`, `kaizen` CLI) arrive as the roadmap progresses.
 
 ## Development
