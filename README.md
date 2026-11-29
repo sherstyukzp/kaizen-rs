@@ -11,8 +11,10 @@ on anything from a Raspberry Pi to a desktop.
 | Crate | What it is |
 |---|---|
 | `kaizen-domain` | Entities, validation and business rules (no I/O) |
+| `kaizen-sync` | Sync protocol: records, mutations, push/pull messages |
+| `kaizen-store` | SQLite storage: users, tokens, invites and synced records |
 
-More crates (`kaizen-store`, `kaizen-sync`, `kaizen-api`, `kaizen-mcp`,
+More crates (`kaizen-api`, `kaizen-mcp`,
 `kaizen-server`, `kaizen` CLI) arrive as the roadmap progresses.
 
 ## Development
