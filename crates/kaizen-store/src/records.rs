@@ -1,7 +1,7 @@
 //! Synced records: push (apply mutations), pull (changes since a revision)
 //! and reads for the API.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, SubsecRound, Utc};
 use kaizen_domain::{Entity, EntityKind, Id};
 use kaizen_sync::{Mutation, MutationResult, MutationStatus, Op, PullResponse, Record};
 use sqlx::sqlite::SqliteRow;
@@ -49,8 +49,10 @@ impl Store {
     ) -> Result<Vec<MutationResult>> {
         let mut tx = self.pool().begin_with("BEGIN IMMEDIATE").await?;
         let mut results = Vec::with_capacity(mutations.len());
+        // Microseconds: what the database stores, so responses match reads.
+        let now = Utc::now().trunc_subsecs(6);
         for m in mutations {
-            results.push(apply(&mut tx, author, m, Utc::now()).await?);
+            results.push(apply(&mut tx, author, m, now).await?);
         }
         tx.commit().await?;
         Ok(results)
