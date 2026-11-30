@@ -1,0 +1,4748 @@
+{
+  "components": {
+    "responses": {
+      "Conflict": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Exists already, or changed since `version`"
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Not allowed"
+      },
+      "Invalid": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Validation failed"
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "No such record"
+      },
+      "Unauthorized": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Missing or invalid token"
+      }
+    },
+    "schemas": {
+      "DateFilter": {
+        "oneOf": [
+          {
+            "enum": [
+              "any",
+              "today",
+              "has_date",
+              "no_date"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "next7_days",
+            "description": "Today and the next six days.",
+            "type": "string"
+          }
+        ]
+      },
+      "EntityKind": {
+        "description": "The kinds of records that sync between devices.",
+        "enum": [
+          "life_area",
+          "tag",
+          "person",
+          "goal",
+          "goal_progress_entry",
+          "habit",
+          "habit_entry",
+          "task",
+          "note",
+          "smart_list",
+          "settings"
+        ],
+        "type": "string"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "enum": [
+                  "unauthorized",
+                  "forbidden",
+                  "not_found",
+                  "invalid",
+                  "exists",
+                  "version_conflict",
+                  "internal"
+                ],
+                "type": "string"
+              },
+              "current": {
+                "description": "The server's record, for `version_conflict`.",
+                "type": "object"
+              },
+              "field": {
+                "description": "The invalid field, for `invalid`.",
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "Goal": {
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "life_area_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "progress_label": {
+            "default": "",
+            "description": "Currency symbol or unit, e.g. `$`, `kg`, `books`.",
+            "type": "string"
+          },
+          "progress_start": {
+            "default": 0.0,
+            "format": "double",
+            "type": "number"
+          },
+          "progress_target": {
+            "default": 100.0,
+            "format": "double",
+            "type": "number"
+          },
+          "progress_type": {
+            "$ref": "#/components/schemas/GoalProgressType",
+            "default": "completed_tasks"
+          },
+          "sort_order": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "start_date": {
+            "default": null,
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/GoalStatus",
+            "default": "active"
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target_date": {
+            "default": null,
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          },
+          "vision": {
+            "default": "",
+            "description": "Why the goal matters.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GoalProgressEntry": {
+        "description": "One measurement towards a goal, e.g. \"saved $1200 on 3 March\".",
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "goal_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "goal_id",
+          "date",
+          "value"
+        ],
+        "type": "object"
+      },
+      "GoalProgressType": {
+        "description": "How progress towards a goal is measured.",
+        "oneOf": [
+          {
+            "enum": [
+              "numeric",
+              "money",
+              "percentage",
+              "weight",
+              "distance",
+              "time",
+              "custom"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "completed_tasks",
+            "description": "Share of linked tasks that are completed.",
+            "type": "string"
+          }
+        ]
+      },
+      "GoalStatus": {
+        "enum": [
+          "active",
+          "completed",
+          "paused",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "Habit": {
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "end_condition": {
+            "$ref": "#/components/schemas/HabitEndCondition",
+            "default": {
+              "type": "never"
+            }
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/HabitFrequency",
+            "default": "weekly"
+          },
+          "goal_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "interval_days": {
+            "default": 1,
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "life_area_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "month_days": {
+            "default": [],
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "default": "",
+            "type": "string"
+          },
+          "reminder_time": {
+            "default": null,
+            "format": "partial-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort_order": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "start_date": {
+            "default": null,
+            "description": "Never scheduled before this day.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HabitTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          },
+          "weekdays": {
+            "default": [
+              "Mon",
+              "Tue",
+              "Wed",
+              "Thu",
+              "Fri"
+            ],
+            "items": {
+              "enum": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "HabitEndCondition": {
+        "description": "When a habit is finished and stops being scheduled.",
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "const": "never",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "date": {
+                "format": "date",
+                "type": "string"
+              },
+              "type": {
+                "const": "date",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "date"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "days": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "streak",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "days"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "count": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": {
+                "const": "total_completions",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "count"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "sum": {
+                "format": "double",
+                "type": "number"
+              },
+              "type": {
+                "const": "total_sum",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "sum"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "HabitEntry": {
+        "description": "A log of a habit on one day. A day may have several entries (e.g. several\nglasses of water logged from different devices); their values add up.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/HabitEntryStatus",
+            "default": "completed"
+          },
+          "value": {
+            "default": 0.0,
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "habit_id",
+          "date"
+        ],
+        "type": "object"
+      },
+      "HabitEntryStatus": {
+        "enum": [
+          "completed",
+          "skipped",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "HabitFrequency": {
+        "oneOf": [
+          {
+            "const": "weekly",
+            "description": "On the listed weekdays.",
+            "type": "string"
+          },
+          {
+            "const": "monthly",
+            "description": "On the listed days of the month (1..=31).",
+            "type": "string"
+          },
+          {
+            "const": "interval",
+            "description": "Every `interval_days` days, counted from the start date.",
+            "type": "string"
+          }
+        ]
+      },
+      "HabitTarget": {
+        "description": "A quantity to reach, e.g. \"8 cups of water a day\".",
+        "properties": {
+          "count": {
+            "format": "double",
+            "type": "number"
+          },
+          "period": {
+            "$ref": "#/components/schemas/TargetPeriod",
+            "default": "day"
+          },
+          "unit": {
+            "description": "`times`, `steps`, `kg`, `ml`, `minutes`, `km`, ... or any custom unit.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "unit"
+        ],
+        "type": "object"
+      },
+      "LifeArea": {
+        "description": "A broad area of life (health, work, family) that groups goals, habits,\ntasks and notes.",
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "default": "",
+            "type": "string"
+          },
+          "icon": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Mutation": {
+        "description": "One change made on a device.",
+        "properties": {
+          "base_version": {
+            "default": 0,
+            "description": "The version the device last saw, or 0 for a record it created.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "data": {
+            "description": "The full entity for `upsert`."
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntityKind"
+          },
+          "mutation_id": {
+            "description": "Unique per change; a retry reuses it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "op": {
+            "$ref": "#/components/schemas/Op"
+          }
+        },
+        "required": [
+          "mutation_id",
+          "kind",
+          "id",
+          "op"
+        ],
+        "type": "object"
+      },
+      "MutationResult": {
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mutation_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Record"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/MutationStatus"
+          }
+        },
+        "required": [
+          "mutation_id",
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "MutationStatus": {
+        "oneOf": [
+          {
+            "const": "applied",
+            "description": "Written; `record` is the new state.",
+            "type": "string"
+          },
+          {
+            "const": "conflict",
+            "description": "The server has a newer version; `record` is the server's copy.",
+            "type": "string"
+          },
+          {
+            "const": "rejected",
+            "description": "Invalid; see `error`. Retrying the same mutation will not help.",
+            "type": "string"
+          }
+        ]
+      },
+      "Note": {
+        "description": "A Markdown note.",
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "default": "",
+            "description": "Markdown.",
+            "type": "string"
+          },
+          "goal_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "is_pinned": {
+            "default": false,
+            "type": "boolean"
+          },
+          "life_area_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "person_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Op": {
+        "oneOf": [
+          {
+            "enum": [
+              "delete"
+            ],
+            "type": "string"
+          },
+          {
+            "const": "upsert",
+            "description": "Create or replace the whole entity with `data`.",
+            "type": "string"
+          }
+        ]
+      },
+      "Person": {
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Priority": {
+        "enum": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "type": "string"
+      },
+      "PullResponse": {
+        "properties": {
+          "has_more": {
+            "description": "More records are waiting; pull again right away.",
+            "type": "boolean"
+          },
+          "next_since": {
+            "description": "Pass as `since` in the next pull.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "records": {
+            "description": "Changed records in `rev` order.",
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "records",
+          "next_since",
+          "has_more"
+        ],
+        "type": "object"
+      },
+      "PushRequest": {
+        "properties": {
+          "mutations": {
+            "items": {
+              "$ref": "#/components/schemas/Mutation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mutations"
+        ],
+        "type": "object"
+      },
+      "PushResponse": {
+        "properties": {
+          "results": {
+            "description": "One result per mutation, in order.",
+            "items": {
+              "$ref": "#/components/schemas/MutationResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "Record": {
+        "description": "A stored record with its sync metadata.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "data": {
+            "description": "The entity as JSON; `None` for tombstones."
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntityKind"
+          },
+          "rev": {
+            "description": "Server-wide revision of the last write.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "description": "Grows by one on every write to this record. Starts at 1.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "version",
+          "rev",
+          "deleted",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "RecordMeta": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "UUIDv7, may be chosen by the client on create.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "description": "Send back on writes to detect conflicts.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "Session": {
+        "properties": {
+          "token": {
+            "description": "Bearer token; shown once.",
+            "type": "string"
+          },
+          "token_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "token",
+          "token_id",
+          "user"
+        ],
+        "type": "object"
+      },
+      "SmartList": {
+        "description": "A saved filter over tasks.",
+        "properties": {
+          "color": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due": {
+            "$ref": "#/components/schemas/DateFilter",
+            "default": "any"
+          },
+          "goal_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "icon": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "keywords": {
+            "default": [],
+            "description": "Case-insensitive words matched against the title and notes.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "life_area_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "match_all": {
+            "default": false,
+            "description": "All filters must match (AND); otherwise any one (OR).",
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "person_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priorities": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Priority"
+            },
+            "type": "array"
+          },
+          "scheduled": {
+            "$ref": "#/components/schemas/DateFilter",
+            "default": "any"
+          },
+          "sort_order": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Tag": {
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_favorite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TargetPeriod": {
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "type": "string"
+      },
+      "Task": {
+        "properties": {
+          "archived_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completed_at": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due_date": {
+            "default": null,
+            "description": "The day the task must be done by.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration_minutes": {
+            "default": null,
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_time": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "goal_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_inbox": {
+            "default": true,
+            "description": "New tasks land in the inbox until they get a goal or a life area.",
+            "type": "boolean"
+          },
+          "life_area_id": {
+            "default": null,
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "default": "",
+            "type": "string"
+          },
+          "person_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority",
+            "default": "none"
+          },
+          "scheduled_date": {
+            "default": null,
+            "description": "The day the user plans to work on it.",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort_order": {
+            "default": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "start_time": {
+            "default": null,
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TimeFormat": {
+        "enum": [
+          "24h",
+          "12h"
+        ],
+        "type": "string"
+      },
+      "User": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "display_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "is_admin": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "is_admin",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "UserSettings": {
+        "description": "Per-user preferences. There is exactly one settings record per user; its\nid is the user's id.",
+        "properties": {
+          "display_name": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time_format": {
+            "$ref": "#/components/schemas/TimeFormat",
+            "default": "24h"
+          },
+          "time_zone": {
+            "default": "UTC",
+            "description": "IANA time zone, e.g. `Europe/Kyiv`. Decides what \"today\" means for\nserver-side views such as the Today list and MCP tools.",
+            "type": "string"
+          },
+          "week_start": {
+            "default": "Mon",
+            "enum": [
+              "Mon",
+              "Tue",
+              "Wed",
+              "Thu",
+              "Fri",
+              "Sat",
+              "Sun"
+            ],
+            "type": "string"
+          },
+          "weekend_days": {
+            "default": [
+              "Sat",
+              "Sun"
+            ],
+            "items": {
+              "enum": [
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Self-hosted Kaizen server. Authenticate with `Authorization: Bearer <token>` from login or an API key.",
+    "title": "Kaizen API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "device_name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "description": "Signed in"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "security": [],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Token revoked"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "description": "The first account becomes the admin; later ones need `invite_code` unless registration is open.",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "device_name": {
+                    "type": "string"
+                  },
+                  "display_name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "invite_code": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "minLength": 8,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "description": "Signed in"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "security": [],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/goal-progress": {
+      "get": {
+        "operationId": "listGoalProgressEntry",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/GoalProgressEntry"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "GoalProgressEntry"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createGoalProgressEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalProgressEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GoalProgressEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "GoalProgressEntry"
+        ]
+      }
+    },
+    "/v1/goal-progress/{id}": {
+      "delete": {
+        "operationId": "deleteGoalProgressEntry",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "GoalProgressEntry"
+        ]
+      },
+      "get": {
+        "operationId": "getGoalProgressEntry",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GoalProgressEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "GoalProgressEntry"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateGoalProgressEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GoalProgressEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "GoalProgressEntry"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceGoalProgressEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalProgressEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GoalProgressEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "GoalProgressEntry"
+        ]
+      }
+    },
+    "/v1/goals": {
+      "get": {
+        "operationId": "listGoal",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Goal"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Goal"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Goal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Goal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Goal"
+        ]
+      }
+    },
+    "/v1/goals/{id}": {
+      "delete": {
+        "operationId": "deleteGoal",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Goal"
+        ]
+      },
+      "get": {
+        "operationId": "getGoal",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Goal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Goal"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Goal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Goal"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceGoal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Goal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Goal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Goal"
+        ]
+      }
+    },
+    "/v1/habit-entries": {
+      "get": {
+        "operationId": "listHabitEntry",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/HabitEntry"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "HabitEntry"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createHabitEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HabitEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "HabitEntry"
+        ]
+      }
+    },
+    "/v1/habit-entries/{id}": {
+      "delete": {
+        "operationId": "deleteHabitEntry",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "HabitEntry"
+        ]
+      },
+      "get": {
+        "operationId": "getHabitEntry",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HabitEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "HabitEntry"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateHabitEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HabitEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "HabitEntry"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceHabitEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitEntry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HabitEntry"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "HabitEntry"
+        ]
+      }
+    },
+    "/v1/habits": {
+      "get": {
+        "operationId": "listHabit",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Habit"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Habit"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createHabit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Habit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Habit"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Habit"
+        ]
+      }
+    },
+    "/v1/habits/{id}": {
+      "delete": {
+        "operationId": "deleteHabit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Habit"
+        ]
+      },
+      "get": {
+        "operationId": "getHabit",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Habit"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Habit"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateHabit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Habit"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Habit"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceHabit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Habit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Habit"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Habit"
+        ]
+      }
+    },
+    "/v1/info": {
+      "get": {
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server info"
+          }
+        },
+        "security": [],
+        "tags": [
+          "Server"
+        ]
+      }
+    },
+    "/v1/life-areas": {
+      "get": {
+        "operationId": "listLifeArea",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/LifeArea"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "LifeArea"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createLifeArea",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifeArea"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LifeArea"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "LifeArea"
+        ]
+      }
+    },
+    "/v1/life-areas/{id}": {
+      "delete": {
+        "operationId": "deleteLifeArea",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "LifeArea"
+        ]
+      },
+      "get": {
+        "operationId": "getLifeArea",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LifeArea"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "LifeArea"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateLifeArea",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LifeArea"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "LifeArea"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceLifeArea",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifeArea"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LifeArea"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "LifeArea"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "The user"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/v1/notes": {
+      "get": {
+        "operationId": "listNote",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Note"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Note"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createNote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Note"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Note"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Note"
+        ]
+      }
+    },
+    "/v1/notes/{id}": {
+      "delete": {
+        "operationId": "deleteNote",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Note"
+        ]
+      },
+      "get": {
+        "operationId": "getNote",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Note"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Note"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateNote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Note"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Note"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceNote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Note"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Note"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Note"
+        ]
+      }
+    },
+    "/v1/people": {
+      "get": {
+        "operationId": "listPerson",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Person"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Person"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createPerson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Person"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Person"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Person"
+        ]
+      }
+    },
+    "/v1/people/{id}": {
+      "delete": {
+        "operationId": "deletePerson",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Person"
+        ]
+      },
+      "get": {
+        "operationId": "getPerson",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Person"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Person"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updatePerson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Person"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Person"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replacePerson",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Person"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Person"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Person"
+        ]
+      }
+    },
+    "/v1/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UserSettings"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Settings"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      },
+      "put": {
+        "operationId": "putSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UserSettings"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Settings"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/v1/smart-lists": {
+      "get": {
+        "operationId": "listSmartList",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/SmartList"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "SmartList"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createSmartList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SmartList"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "SmartList"
+        ]
+      }
+    },
+    "/v1/smart-lists/{id}": {
+      "delete": {
+        "operationId": "deleteSmartList",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "SmartList"
+        ]
+      },
+      "get": {
+        "operationId": "getSmartList",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SmartList"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "SmartList"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateSmartList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SmartList"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "SmartList"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceSmartList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SmartList"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "SmartList"
+        ]
+      }
+    },
+    "/v1/sync/pull": {
+      "get": {
+        "operationId": "pull",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 2000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullResponse"
+                }
+              }
+            },
+            "description": "Changes after `since`"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/v1/sync/push": {
+      "post": {
+        "operationId": "push",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushResponse"
+                }
+              }
+            },
+            "description": "One result per mutation"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/v1/tags": {
+      "get": {
+        "operationId": "listTag",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Tag"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Tag"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Tag"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Tag"
+        ]
+      }
+    },
+    "/v1/tags/{id}": {
+      "delete": {
+        "operationId": "deleteTag",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Tag"
+        ]
+      },
+      "get": {
+        "operationId": "getTag",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Tag"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Tag"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Tag"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Tag"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceTag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Tag"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Tag"
+        ]
+      }
+    },
+    "/v1/tasks": {
+      "get": {
+        "operationId": "listTask",
+        "parameters": [
+          {
+            "description": "Include archived records.",
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Task"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Live records"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Task"
+        ]
+      },
+      "post": {
+        "description": "Create. The body may carry an `id` (UUIDv7) chosen by the client.",
+        "operationId": "createTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Task"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Task"
+        ]
+      }
+    },
+    "/v1/tasks/{id}": {
+      "delete": {
+        "operationId": "deleteTask",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Task"
+        ]
+      },
+      "get": {
+        "operationId": "getTask",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The record"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Task"
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "description": "Change only the given fields; `null` clears one. Include `version` to detect conflicts.",
+        "operationId": "updateTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Task"
+        ]
+      },
+      "put": {
+        "description": "Replace the whole entity (creates it if missing). Include `version` to fail with 409 on a concurrent change.",
+        "operationId": "replaceTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Task"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/RecordMeta"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Updated"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Task"
+        ]
+      }
+    },
+    "/v1/views/goals": {
+      "get": {
+        "operationId": "goalStatuses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "active",
+                "completed",
+                "paused",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Goals with computed progress"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/v1/views/habits": {
+      "get": {
+        "operationId": "habitStatuses",
+        "parameters": [
+          {
+            "description": "Default: today in the user's time zone.",
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Habits with status, streak and completion rate"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/v1/views/inbox": {
+      "get": {
+        "operationId": "inbox",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Task"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Inbox tasks"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/v1/views/today": {
+      "get": {
+        "operationId": "today",
+        "parameters": [
+          {
+            "description": "Default: today in the user's time zone.",
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Overdue and today's tasks, habits due, active goals"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Views"
+        ]
+      }
+    },
+    "/v1/views/upcoming": {
+      "get": {
+        "operationId": "upcoming",
+        "parameters": [
+          {
+            "description": "Default: today in the user's time zone.",
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/RecordMeta"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Task"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Tasks scheduled later"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Views"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://kaizen.local:8420"
+    }
+  ]
+}
