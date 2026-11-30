@@ -362,3 +362,92 @@ async fn pairing_signs_in_a_new_device_once() {
     let (s, _) = c.post("/v1/auth/pair", json!({"code": code})).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn device_key_sees_today_and_toggles_but_nothing_else() {
+    let c = Client::new().await.admin().await;
+    let (_, today) = c.get("/v1/views/today").await;
+    let date = today["date"].as_str().unwrap().to_owned();
+    let long = "A very long task title that will not fit on a small e-ink screen";
+    let (_, t) = c
+        .post("/v1/tasks", json!({"title": long, "scheduled_date": date}))
+        .await;
+    let (_, w) = c
+        .post(
+            "/v1/habits",
+            json!({"title":"Water","frequency":"interval","interval_days":1,
+                   "target":{"count":8,"unit":"cup","period":"day"}}),
+        )
+        .await;
+    let (s, k) = c
+        .post(
+            "/v1/me/api-keys",
+            json!({"name":"e-ink","scopes":["device"]}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{k}");
+    let dev = c.with_token(k["key"].as_str().unwrap());
+
+    let (s, v) = dev.get("/v1/device/today").await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["tasks_open"], 1);
+    assert_eq!(v["habits_total"], 1);
+    assert_eq!(v["habits_done"], 0);
+    let title = v["tasks"][0]["title"].as_str().unwrap();
+    assert_eq!(title.chars().count(), 40);
+    assert!(title.ends_with('…'));
+    assert_eq!(v["habits"][0]["target"], 8.0);
+
+    // The habit button fills the daily target, and a second press undoes it.
+    let hid = w["id"].as_str().unwrap();
+    let (s, h) = dev
+        .post(&format!("/v1/device/habits/{hid}/toggle"), json!({}))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{h}");
+    assert_eq!(h["done"], true);
+    assert_eq!(h["value"], 8.0);
+    let (_, v) = dev.get("/v1/device/today").await;
+    assert_eq!(v["habits_done"], 1);
+    let (_, h) = dev
+        .post(&format!("/v1/device/habits/{hid}/toggle"), json!({}))
+        .await;
+    assert_eq!(h["done"], false);
+    assert_eq!(h["value"], 0.0);
+
+    // The task button completes the task; the change reaches the full API.
+    let tid = t["id"].as_str().unwrap();
+    let (s, r) = dev
+        .post(&format!("/v1/device/tasks/{tid}/toggle"), json!({}))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r["done"], true);
+    let (_, full) = c.get(&format!("/v1/tasks/{tid}")).await;
+    assert!(full["completed_at"].is_string(), "{full}");
+    let (_, v) = dev.get("/v1/device/today").await;
+    assert_eq!(v["tasks_open"], 0);
+
+    // Unknown ids are 404; everything outside /v1/device is forbidden.
+    let missing = "0190a0a0-0000-7000-8000-000000000000";
+    let (s, _) = dev
+        .post(&format!("/v1/device/habits/{missing}/toggle"), json!({}))
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = dev.get("/v1/tasks").await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = dev.get("/v1/sync/pull?since=0").await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = dev.post("/v1/tasks", json!({"title":"x"})).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+
+    // A full device token can use the device routes too.
+    let (s, _) = c.get("/v1/device/today").await;
+    assert_eq!(s, StatusCode::OK);
+    // Mixed or unknown scopes are refused.
+    let (s, _) = c
+        .post(
+            "/v1/me/api-keys",
+            json!({"name":"x","scopes":["read","device"]}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}

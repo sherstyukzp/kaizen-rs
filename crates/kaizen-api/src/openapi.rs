@@ -229,6 +229,18 @@ fn build() -> Value {
         );
     }
 
+    let device_today = json!({ "type": "object",
+        "required": ["date", "tasks", "habits", "tasks_open", "habits_done", "habits_total"],
+        "properties": {
+            "date": { "type": "string", "format": "date" },
+            "tasks": { "type": "array", "items": { "type": "object", "properties": {
+                "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" },
+                "done": { "type": "boolean" }, "overdue": { "type": "boolean" } } } },
+            "habits": { "type": "array", "items": { "type": "object", "properties": {
+                "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" },
+                "done": { "type": "boolean" }, "value": { "type": "number" },
+                "target": { "type": ["number", "null"] }, "streak": { "type": "integer" } } } },
+            "tasks_open": { "type": "integer" }, "habits_done": { "type": "integer" }, "habits_total": { "type": "integer" } } });
     let date_q = json!([{ "name": "date", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Default: today in the user's time zone." }]);
     let tasks = json!({ "type": "array", "items": record_of("Task") });
     let mut extra = json!({
@@ -273,6 +285,15 @@ fn build() -> Value {
         "/v1/views/goals": { "get": { "tags": ["Views"], "operationId": "goalStatuses",
             "parameters": [{ "name": "status", "in": "query", "schema": { "type": "string", "enum": ["active", "completed", "paused", "cancelled"] } }],
             "responses": with_errors(json!({ "200": ok("Goals with computed progress", json!({ "type": "array" })) })) } },
+        "/v1/device/today": { "get": { "tags": ["Device"], "operationId": "deviceToday",
+            "description": "Compact Today for companion devices (e-ink displays). Works with a `[\"device\"]` API key, which can call only `/v1/device/*`.",
+            "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 20 }, "description": "Most tasks and habits to list. Default 8." }],
+            "responses": with_errors(json!({ "200": ok("Open tasks, today's habits and totals; titles are cut to 40 characters", device_today) })) } },
+        "/v1/device/tasks/{id}/toggle": { "post": { "tags": ["Device"], "operationId": "deviceToggleTask", "parameters": id_param,
+            "responses": with_errors(json!({ "200": ok("The task after completing or reopening it", json!({ "type": "object" })) })) } },
+        "/v1/device/habits/{id}/toggle": { "post": { "tags": ["Device"], "operationId": "deviceToggleHabit", "parameters": id_param,
+            "description": "Marks today's habit done with its daily target as the amount, or removes today's entries if it is done.",
+            "responses": with_errors(json!({ "200": ok("The habit's status today", json!({ "type": "object" })) })) } },
         "/v1/sync/push": { "post": { "tags": ["Sync"], "operationId": "push", "requestBody": body(schema_ref("PushRequest")),
             "responses": with_errors(json!({ "200": ok("One result per mutation", schema_ref("PushResponse")) })) } },
         "/v1/sync/pull": { "get": { "tags": ["Sync"], "operationId": "pull",
