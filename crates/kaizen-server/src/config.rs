@@ -19,6 +19,8 @@ pub struct FileConfig {
     pub open_registration: bool,
     /// Announce the server on the local network (mDNS `_kaizen._tcp`).
     pub mdns: bool,
+    /// Daily automatic backups to keep in `backups/` (0 turns them off).
+    pub backups_keep: usize,
 }
 
 impl Default for FileConfig {
@@ -29,6 +31,7 @@ impl Default for FileConfig {
             port: DEFAULT_PORT,
             open_registration: false,
             mdns: true,
+            backups_keep: 7,
         }
     }
 }

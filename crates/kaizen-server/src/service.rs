@@ -265,6 +265,31 @@ pub fn uninstall(plan: &Plan) -> Result<(), String> {
     Ok(())
 }
 
+/// Restarts the installed service so it runs a new binary. `Ok(false)` when
+/// no service is installed.
+pub fn restart() -> Result<bool, String> {
+    let Some(unit) = installed_unit() else {
+        return Ok(false);
+    };
+    if unit.extension().is_some_and(|e| e == "plist") {
+        let target = format!("gui/{}/{LAUNCHD_LABEL}", current_uid()?);
+        run("launchctl", &["kickstart", "-k", &target])?;
+    } else if unit.starts_with("/etc") || unit.starts_with("/lib") || unit.starts_with("/usr") {
+        run("systemctl", &["restart", UNIT_NAME])?;
+    } else {
+        run("systemctl", &["--user", "restart", UNIT_NAME])?;
+    }
+    Ok(true)
+}
+
+fn current_uid() -> Result<String, String> {
+    let out = std::process::Command::new("id")
+        .arg("-u")
+        .output()
+        .map_err(|e| format!("id -u: {e}"))?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
 /// After a command run as root on a system install, gives the data files
 /// back to the service account (SQLite may have created `-wal`/`-shm` files).
 pub fn fix_ownership(data_dir: &Path) {

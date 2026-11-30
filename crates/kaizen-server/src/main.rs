@@ -1,8 +1,10 @@
 //! `kaizen-server`: the self-hosted Kaizen backend.
 
+mod backups;
 mod config;
 mod net;
 mod service;
+mod update;
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -68,6 +70,16 @@ enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Install the latest release from GitHub (checksum-verified) and restart
+    /// the service.
+    Update {
+        /// Only report whether a newer release exists.
+        #[arg(long)]
+        check: bool,
+        /// Install this version instead of the latest, e.g. 0.2.0.
+        #[arg(long)]
+        version: Option<String>,
+    },
 }
 
 #[derive(Args)]
@@ -130,6 +142,7 @@ async fn main() -> ExitCode {
         Command::User(cmd) => user(&data_dir, cmd).await,
         Command::Invite { days } => invite(&data_dir, days).await,
         Command::Backup { out } => backup(&data_dir, out).await,
+        Command::Update { check, version } => update::run(check, version).await,
         Command::Install { user, dry_run } => install(explicit_dir.as_deref(), user, dry_run),
         Command::Uninstall => uninstall(),
         Command::Status => status(&data_dir).await,
@@ -168,7 +181,11 @@ async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
              (or run `kaizen-server user add --email ...`)"
         );
     }
-    tokio::spawn(housekeeping(store.clone()));
+    tokio::spawn(housekeeping(
+        store.clone(),
+        data_dir.join("backups"),
+        file.backups_keep,
+    ));
     let _mdns = if file.mdns {
         let id = store.server_id().await.map_err(|e| e.to_string())?;
         match net::advertise(&api.server_name, port, &id.to_string()) {
@@ -200,11 +217,18 @@ async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
     Ok(())
 }
 
-/// Daily cleanup of old idempotency results.
-async fn housekeeping(store: Store) {
-    let mut tick = tokio::time::interval(Duration::from_secs(24 * 60 * 60));
+/// Hourly: today's automatic backup if it is missing, and cleanup of old
+/// idempotency results.
+async fn housekeeping(store: Store, backup_dir: PathBuf, backups_keep: usize) {
+    let mut tick = tokio::time::interval(Duration::from_secs(60 * 60));
     loop {
         tick.tick().await;
+        let today = chrono::Local::now().date_naive();
+        match backups::run(&store, &backup_dir, today, backups_keep).await {
+            Ok(Some(path)) => tracing::info!(path = %path.display(), "wrote daily backup"),
+            Ok(None) => {}
+            Err(e) => tracing::warn!(error = %e, "daily backup failed"),
+        }
         let cutoff = Utc::now() - chrono::Duration::days(30);
         match store.prune_mutations(cutoff).await {
             Ok(n) if n > 0 => tracing::info!(pruned = n, "pruned old mutation results"),

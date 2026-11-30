@@ -49,6 +49,7 @@ cargo run -p kaizen-server -- user add --email you@example.com   # first account
 cargo run -p kaizen-server -- serve                               # http://0.0.0.0:8420
 cargo run -p kaizen-server -- invite                              # code for a family member
 cargo run -p kaizen-server -- backup
+cargo run -p kaizen-server -- update                              # latest release, checksum-checked
 cargo run -p kaizen-server -- status                              # running? which addresses?
 cargo run -p kaizen-server -- pair                                # QR code to sign a phone in
 sudo kaizen-server install                                        # systemd service (launchd on macOS)
@@ -62,7 +63,9 @@ find it; set `mdns = false` in `config.toml` to turn that off.
 
 Data lives in `~/.kaizen` (override with `--data-dir` or `KAIZEN_DATA_DIR`):
 `kaizen.db`, an optional `config.toml` (`server_name`, `bind`, `port`,
-`open_registration`, `mdns`) and `backups/`. `KAIZEN_LOG=debug` turns on more logging.
+`open_registration`, `mdns`, `backups_keep`) and `backups/`. The server writes
+a backup there every day and keeps the last 7 (`backups_keep = 0` turns that
+off); manual `backup` files are never removed. `KAIZEN_LOG=debug` turns on more logging.
 
 ## The `kaizen` CLI
 
