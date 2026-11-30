@@ -50,6 +50,7 @@ pub struct Client {
 }
 
 pub mod pin;
+pub mod session;
 
 /// reqwest's top-level message ("error sending request") hides the cause,
 /// such as a refused connection or a certificate that fails the pin.
@@ -92,6 +93,57 @@ pub fn normalize_server_url(input: &str) -> String {
     } else {
         format!("{with_scheme}:8420")
     }
+}
+
+/// What a `kaizen://pair?...` link (the pairing QR code) carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairLink {
+    pub server: String,
+    pub code: String,
+    pub fingerprint: Option<String>,
+}
+
+/// Parses `kaizen://pair?server=...&code=...[&fp=...]`.
+pub fn parse_pair_link(link: &str) -> Option<PairLink> {
+    let query = link.strip_prefix("kaizen://pair?")?;
+    let mut server = None;
+    let mut code = None;
+    let mut fingerprint = None;
+    for pair in query.split('&') {
+        let (k, v) = pair.split_once('=')?;
+        let v = percent_decode(v);
+        match k {
+            "server" => server = Some(v),
+            "code" => code = Some(v),
+            "fp" => fingerprint = Some(v),
+            _ => {}
+        }
+    }
+    Some(PairLink {
+        server: server?,
+        code: code?,
+        fingerprint,
+    })
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let Ok(b) =
+                u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""), 16)
+        {
+            out.push(b);
+            i += 3;
+            continue;
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 impl Client {

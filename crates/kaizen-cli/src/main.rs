@@ -1,6 +1,5 @@
 //! `kaizen`: Kaizen from the terminal.
 
-mod config;
 mod render;
 
 use std::process::ExitCode;
@@ -8,10 +7,10 @@ use std::time::Duration;
 
 use chrono::{Days, Local, NaiveDate};
 use clap::{Parser, Subcommand};
-use kaizen_client::{Client, Error};
+use kaizen_client::{Client, Error, PairLink, parse_pair_link};
 use serde_json::{Value, json};
 
-use crate::config::CliConfig;
+use kaizen_client::session::SavedSession as CliConfig;
 
 #[derive(Parser)]
 #[command(
@@ -257,55 +256,6 @@ async fn save_session(
         );
     }
     Ok(())
-}
-
-struct PairLink {
-    server: String,
-    code: String,
-    fingerprint: Option<String>,
-}
-
-/// Parses `kaizen://pair?server=...&code=...[&fp=...]`.
-fn parse_pair_link(link: &str) -> Option<PairLink> {
-    let query = link.strip_prefix("kaizen://pair?")?;
-    let mut server = None;
-    let mut code = None;
-    let mut fingerprint = None;
-    for pair in query.split('&') {
-        let (k, v) = pair.split_once('=')?;
-        let v = percent_decode(v);
-        match k {
-            "server" => server = Some(v),
-            "code" => code = Some(v),
-            "fp" => fingerprint = Some(v),
-            _ => {}
-        }
-    }
-    Some(PairLink {
-        server: server?,
-        code: code?,
-        fingerprint,
-    })
-}
-
-fn percent_decode(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%'
-            && i + 2 < bytes.len()
-            && let Ok(b) =
-                u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""), 16)
-        {
-            out.push(b);
-            i += 3;
-            continue;
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// Finds one record among `items` by id (or its end) or by title words.
