@@ -4,6 +4,7 @@ mod backups;
 mod config;
 mod net;
 mod service;
+mod tls;
 mod update;
 
 use std::net::SocketAddr;
@@ -130,6 +131,8 @@ async fn main() -> ExitCode {
                 .unwrap_or_else(|_| "info,sqlx=warn,tower_http=info".into()),
         )
         .init();
+    // Ring keeps cross builds free of C toolchains; used by TLS and `update`.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let cli = Cli::parse();
     let explicit_dir = cli.data_dir.clone();
     // Without --data-dir, commands act on the installed service's data.
@@ -168,6 +171,7 @@ async fn open_store(data_dir: &Path) -> Result<Store> {
 
 async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
     let file = FileConfig::load(data_dir)?;
+    let tls = tls::load(data_dir, &file)?;
     let bind = args.bind.unwrap_or(file.bind);
     let port = args.port.unwrap_or(file.port);
     let api = ApiConfig {
@@ -188,7 +192,7 @@ async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
     ));
     let _mdns = if file.mdns {
         let id = store.server_id().await.map_err(|e| e.to_string())?;
-        match net::advertise(&api.server_name, port, &id.to_string()) {
+        match net::advertise(&api.server_name, port, &id.to_string(), tls.is_some()) {
             Ok(a) => Some(a),
             Err(e) => {
                 tracing::warn!(error = %e, "mDNS announcement failed; apps need the address typed in");
@@ -207,11 +211,34 @@ async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
     let listener = TcpListener::bind(addr)
         .await
         .map_err(|e| format!("listen on {addr}: {e}"))?;
-    tracing::info!(%addr, data_dir = %data_dir.display(), "kaizen-server {} listening", env!("CARGO_PKG_VERSION"));
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .map_err(|e| e.to_string())?;
+    tracing::info!(%addr, data_dir = %data_dir.display(), https = tls.is_some(), "kaizen-server {} listening", env!("CARGO_PKG_VERSION"));
+    match tls {
+        None => axum::serve(listener, app)
+            .with_graceful_shutdown(shutdown_signal())
+            .await
+            .map_err(|e| e.to_string())?,
+        Some(tls) => {
+            if tls.self_signed {
+                tracing::info!(fingerprint = %tls.fingerprint, "serving a self-signed certificate; apps pin it when paired");
+            }
+            let config = axum_server::tls_rustls::RustlsConfig::from_pem(tls.cert_pem, tls.key_pem)
+                .await
+                .map_err(|e| format!("TLS certificate: {e}"))?;
+            let handle = axum_server::Handle::new();
+            let on_signal = handle.clone();
+            tokio::spawn(async move {
+                shutdown_signal().await;
+                on_signal.graceful_shutdown(Some(Duration::from_secs(10)));
+            });
+            let std_listener = listener.into_std().map_err(|e| e.to_string())?;
+            axum_server::from_tcp_rustls(std_listener, config)
+                .map_err(|e| e.to_string())?
+                .handle(handle)
+                .serve(app.into_make_service())
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+    }
     store.close().await;
     tracing::info!("stopped");
     Ok(())
@@ -376,25 +403,19 @@ fn uninstall() -> Result<()> {
     Ok(())
 }
 
-/// Asks the local server for /v1/info without an HTTP client dependency.
-async fn probe(port: u16) -> Option<String> {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let fut = async {
-        let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port))
-            .await
-            .ok()?;
-        s.write_all(b"GET /v1/info HTTP/1.0\r\nHost: localhost\r\n\r\n")
-            .await
-            .ok()?;
-        let mut buf = Vec::new();
-        s.read_to_end(&mut buf).await.ok()?;
-        let text = String::from_utf8_lossy(&buf).into_owned();
-        text.split_once("\r\n\r\n").map(|(_, body)| body.to_owned())
-    };
-    tokio::time::timeout(Duration::from_secs(2), fut)
+/// Asks the local server for /v1/info, trusting its own certificate.
+async fn probe(port: u16, tls: Option<&tls::Tls>) -> Option<serde_json::Value> {
+    let client = match tls {
+        Some(t) => {
+            kaizen_client::Client::pinned(&format!("https://127.0.0.1:{port}"), &t.fingerprint)
+        }
+        None => kaizen_client::Client::new(&format!("http://127.0.0.1:{port}")),
+    }
+    .ok()?;
+    tokio::time::timeout(Duration::from_secs(3), client.info())
         .await
+        .ok()?
         .ok()
-        .flatten()
 }
 
 async fn status(data_dir: &Path) -> Result<()> {
@@ -404,9 +425,9 @@ async fn status(data_dir: &Path) -> Result<()> {
         None => println!("Service:  not installed (run `kaizen-server install`)"),
     }
     println!("Data:     {}", data_dir.display());
-    match probe(file.port).await {
-        Some(body) => {
-            let info: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let tls = tls::load(data_dir, &file)?;
+    match probe(file.port, tls.as_ref()).await {
+        Some(info) => {
             println!(
                 "Server:   running, {} {} on port {}",
                 info["name"].as_str().unwrap_or("Kaizen"),
@@ -424,7 +445,18 @@ async fn status(data_dir: &Path) -> Result<()> {
         println!("Network:  no LAN address found");
     }
     for ip in addrs {
-        println!("Address:  {}", net::http_url(ip, file.port));
+        println!(
+            "Address:  {}",
+            net::server_url(ip, file.port, tls.is_some())
+        );
+    }
+    match &tls {
+        Some(t) if t.self_signed => println!(
+            "TLS:      self-signed, SHA-256 {}",
+            tls::display_fingerprint(&t.fingerprint)
+        ),
+        Some(_) => println!("TLS:      certificate from config.toml"),
+        None => println!("TLS:      off (set `tls = true` in config.toml to turn on)"),
     }
     Ok(())
 }
@@ -457,22 +489,38 @@ async fn pair(data_dir: &Path, email: Option<String>) -> Result<()> {
         .map_err(|e| e.to_string())?;
     store.close().await;
 
+    let tls = tls::load(data_dir, &file)?;
+    let https = tls.is_some();
+    let pin = tls
+        .as_ref()
+        .filter(|t| t.self_signed)
+        .map(|t| t.fingerprint.as_str());
     let addrs = net::lan_addresses();
     let url = addrs.first().map_or_else(
-        || format!("http://localhost:{}", file.port),
-        |ip| net::http_url(*ip, file.port),
+        || {
+            format!(
+                "{}://localhost:{}",
+                if https { "https" } else { "http" },
+                file.port
+            )
+        },
+        |ip| net::server_url(*ip, file.port, https),
     );
-    let link = net::pair_link(&url, &code.code, &file.server_name);
+    let link = net::pair_link(&url, &code.code, &file.server_name, pin);
     if let Some(qr) = net::qr_for_terminal(&link) {
         println!("{qr}");
     }
     println!("Scan with the Kaizen app, or enter by hand:");
     println!("  Server: {url}");
     for ip in addrs.iter().skip(1) {
-        println!("          {}", net::http_url(*ip, file.port));
+        println!("          {}", net::server_url(*ip, file.port, https));
     }
     println!("  Code:   {}", code.code);
+    if let Some(fp) = pin {
+        println!("  Certificate SHA-256: {}", tls::display_fingerprint(fp));
+    }
     println!("Signs in as {}. Valid for 10 minutes, once.", user.email);
+    println!("On a computer:  kaizen pair '{link}'");
     Ok(())
 }
 

@@ -49,6 +49,24 @@ pub struct Client {
     http: reqwest::Client,
 }
 
+pub mod pin;
+
+/// reqwest's top-level message ("error sending request") hides the cause,
+/// such as a refused connection or a certificate that fails the pin.
+fn network(e: &dyn std::error::Error) -> Error {
+    let mut msg = e.to_string();
+    let mut source = e.source();
+    while let Some(s) = source {
+        let text = s.to_string();
+        if !msg.contains(&text) {
+            msg.push_str(": ");
+            msg.push_str(&text);
+        }
+        source = s.source();
+    }
+    Error::Network(msg)
+}
+
 fn install_crypto() {
     // Ring keeps cross builds (Raspberry Pi, musl) free of C toolchains.
     let _ = rustls::crypto::ring::default_provider().install_default();
@@ -78,13 +96,27 @@ pub fn normalize_server_url(input: &str) -> String {
 
 impl Client {
     pub fn new(server: &str) -> Result<Self> {
+        Self::build(server, None)
+    }
+
+    /// A client that trusts only the certificate with this SHA-256
+    /// fingerprint (from the pairing QR code), for self-signed servers.
+    pub fn pinned(server: &str, fingerprint: &str) -> Result<Self> {
+        let fp = pin::normalize_fingerprint(fingerprint)
+            .ok_or_else(|| Error::Network(format!("not a SHA-256 fingerprint: {fingerprint}")))?;
+        Self::build(server, Some(&fp))
+    }
+
+    fn build(server: &str, fingerprint: Option<&str>) -> Result<Self> {
         install_crypto();
-        let http = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .user_agent(concat!("kaizen-client/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(5))
-            .timeout(Duration::from_secs(60))
-            .build()
-            .map_err(|e| Error::Network(e.to_string()))?;
+            .timeout(Duration::from_secs(60));
+        if let Some(fp) = fingerprint {
+            builder = builder.tls_backend_preconfigured(pin::pinned_config(fp));
+        }
+        let http = builder.build().map_err(|e| network(&e))?;
         Ok(Self {
             base: normalize_server_url(server),
             token: None,
@@ -109,15 +141,9 @@ impl Client {
         if let Some(b) = body {
             req = req.json(&b);
         }
-        let res = req
-            .send()
-            .await
-            .map_err(|e| Error::Network(e.to_string()))?;
+        let res = req.send().await.map_err(|e| network(&e))?;
         let status = res.status();
-        let text = res
-            .text()
-            .await
-            .map_err(|e| Error::Network(e.to_string()))?;
+        let text = res.text().await.map_err(|e| network(&e))?;
         let value: Value = if text.is_empty() {
             Value::Null
         } else {
@@ -223,20 +249,14 @@ impl Client {
         if let Some(s) = session {
             req = req.header("mcp-session-id", s);
         }
-        let res = req
-            .send()
-            .await
-            .map_err(|e| Error::Network(e.to_string()))?;
+        let res = req.send().await.map_err(|e| network(&e))?;
         let status = res.status();
         let new_session = res
             .headers()
             .get("mcp-session-id")
             .and_then(|v| v.to_str().ok())
             .map(str::to_owned);
-        let text = res
-            .text()
-            .await
-            .map_err(|e| Error::Network(e.to_string()))?;
+        let text = res.text().await.map_err(|e| network(&e))?;
         if status == StatusCode::ACCEPTED || text.trim().is_empty() {
             return Ok((Vec::new(), new_session));
         }
@@ -296,7 +316,15 @@ mod discover {
                         .to_owned();
                     let entry = Found {
                         name,
-                        url: format!("http://{ip}:{}", info.get_port()),
+                        url: format!(
+                            "{}://{ip}:{}",
+                            if info.get_property_val_str("tls") == Some("1") {
+                                "https"
+                            } else {
+                                "http"
+                            },
+                            info.get_port()
+                        ),
                         server_id: info.get_property_val_str("id").map(str::to_owned),
                         version: info.get_property_val_str("version").map(str::to_owned),
                     };

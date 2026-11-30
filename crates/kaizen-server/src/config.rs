@@ -21,6 +21,11 @@ pub struct FileConfig {
     pub mdns: bool,
     /// Daily automatic backups to keep in `backups/` (0 turns them off).
     pub backups_keep: usize,
+    /// Serve HTTPS. Without `tls_cert`/`tls_key` a self-signed certificate
+    /// is created in `tls/` and apps pin it from the pairing QR code.
+    pub tls: bool,
+    pub tls_cert: Option<PathBuf>,
+    pub tls_key: Option<PathBuf>,
 }
 
 impl Default for FileConfig {
@@ -32,6 +37,9 @@ impl Default for FileConfig {
             open_registration: false,
             mdns: true,
             backups_keep: 7,
+            tls: false,
+            tls_cert: None,
+            tls_key: None,
         }
     }
 }

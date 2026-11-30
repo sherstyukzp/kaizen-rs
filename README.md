@@ -63,9 +63,19 @@ find it; set `mdns = false` in `config.toml` to turn that off.
 
 Data lives in `~/.kaizen` (override with `--data-dir` or `KAIZEN_DATA_DIR`):
 `kaizen.db`, an optional `config.toml` (`server_name`, `bind`, `port`,
-`open_registration`, `mdns`, `backups_keep`) and `backups/`. The server writes
+`open_registration`, `mdns`, `backups_keep`, `tls`, `tls_cert`, `tls_key`) and `backups/`. The server writes
 a backup there every day and keeps the last 7 (`backups_keep = 0` turns that
 off); manual `backup` files are never removed. `KAIZEN_LOG=debug` turns on more logging.
+
+### HTTPS
+
+Set `tls = true` in `config.toml`. The server then creates a self-signed
+certificate in `tls/` once and keeps it. The pairing QR code and link carry
+its SHA-256 fingerprint, and apps and the CLI trust exactly that certificate
+(pinning), so no certificate authority or renewal is involved.
+`kaizen-server status` shows the fingerprint; `kaizen login --fingerprint`
+takes it by hand. To use a certificate of your own (for example from a
+reverse proxy's ACME setup), also set `tls_cert` and `tls_key` to PEM files.
 
 ## The `kaizen` CLI
 

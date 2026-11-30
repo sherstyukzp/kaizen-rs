@@ -325,7 +325,8 @@ pub fn installed_unit() -> Option<PathBuf> {
                 .join(format!("{LAUNCHD_LABEL}.plist")),
         );
     }
-    candidates.into_iter().find(|p| p.exists())
+    // is_file: a masked unit (apt remove leaves a link to /dev/null) is not installed.
+    candidates.into_iter().find(|p| p.is_file())
 }
 
 /// The data directory an installed service uses, read from its unit file.

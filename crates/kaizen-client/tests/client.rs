@@ -110,3 +110,34 @@ fn server_urls() {
         "https://k.example.com"
     );
 }
+
+#[tokio::test]
+async fn pinned_tls() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let cert = rcgen::generate_simple_self_signed(vec!["kaizen.test".into()]).unwrap();
+    let fp = kaizen_client::pin::fingerprint(cert.cert.der());
+    let config = axum_server::tls_rustls::RustlsConfig::from_pem(
+        cert.cert.pem().into_bytes(),
+        cert.signing_key.serialize_pem().into_bytes(),
+    )
+    .await
+    .unwrap();
+    let store = Store::in_memory().await.unwrap();
+    let app = kaizen_api::router(AppState::new(store, ApiConfig::default()));
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let url = format!("https://{}", listener.local_addr().unwrap());
+    let server = axum_server::from_tcp_rustls(listener, config).unwrap();
+    tokio::spawn(async move { server.serve(app.into_make_service()).await.unwrap() });
+
+    // The name and issuer do not matter; only the fingerprint does.
+    let ok = Client::pinned(&url, &fp).unwrap();
+    assert_eq!(ok.info().await.unwrap()["api"], "v1");
+    let wrong = Client::pinned(&url, &"0".repeat(64)).unwrap();
+    assert!(matches!(wrong.info().await, Err(Error::Network(m)) if m.contains("pinned")));
+    assert!(matches!(
+        Client::new(&url).unwrap().info().await,
+        Err(Error::Network(_))
+    ));
+    assert!(Client::pinned(&url, "nope").is_err());
+}

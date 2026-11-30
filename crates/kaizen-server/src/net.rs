@@ -26,10 +26,11 @@ pub fn lan_addresses() -> Vec<IpAddr> {
     addrs
 }
 
-pub fn http_url(ip: IpAddr, port: u16) -> String {
+pub fn server_url(ip: IpAddr, port: u16, tls: bool) -> String {
+    let scheme = if tls { "https" } else { "http" };
     match ip {
-        IpAddr::V4(v4) => format!("http://{v4}:{port}"),
-        IpAddr::V6(v6) => format!("http://[{v6}]:{port}"),
+        IpAddr::V4(v4) => format!("{scheme}://{v4}:{port}"),
+        IpAddr::V6(v6) => format!("{scheme}://[{v6}]:{port}"),
     }
 }
 
@@ -45,13 +46,19 @@ fn percent_encode(s: &str) -> String {
 }
 
 /// The link a phone opens from the QR code.
-pub fn pair_link(server_url: &str, code: &str, name: &str) -> String {
-    format!(
+/// `fingerprint` is the pinned certificate's SHA-256 for self-signed TLS.
+pub fn pair_link(server_url: &str, code: &str, name: &str, fingerprint: Option<&str>) -> String {
+    let mut link = format!(
         "kaizen://pair?server={}&code={}&name={}",
         percent_encode(server_url),
         percent_encode(code),
         percent_encode(name)
-    )
+    );
+    if let Some(fp) = fingerprint {
+        link.push_str("&fp=");
+        link.push_str(fp);
+    }
+    link
 }
 
 /// A QR code for the terminal.
@@ -81,7 +88,12 @@ impl Drop for Advertisement {
 
 /// Announces `_kaizen._tcp` on every interface so apps can find the server
 /// without typing an address.
-pub fn advertise(name: &str, port: u16, server_id: &str) -> Result<Advertisement, String> {
+pub fn advertise(
+    name: &str,
+    port: u16,
+    server_id: &str,
+    tls: bool,
+) -> Result<Advertisement, String> {
     let daemon = ServiceDaemon::new().map_err(|e| e.to_string())?;
     let host = hostname();
     let props = [
@@ -89,6 +101,7 @@ pub fn advertise(name: &str, port: u16, server_id: &str) -> Result<Advertisement
         ("api", "v1"),
         ("version", env!("CARGO_PKG_VERSION")),
         ("path", "/v1"),
+        ("tls", if tls { "1" } else { "0" }),
     ];
     let info = ServiceInfo::new(
         SERVICE_TYPE,
@@ -105,7 +118,7 @@ pub fn advertise(name: &str, port: u16, server_id: &str) -> Result<Advertisement
     Ok(Advertisement { daemon, fullname })
 }
 
-fn hostname() -> String {
+pub fn hostname() -> String {
     std::env::var("HOSTNAME")
         .ok()
         .or_else(|| std::fs::read_to_string("/etc/hostname").ok())
@@ -128,19 +141,26 @@ mod tests {
             "http://192.168.1.10:8420",
             "ABCD-EFGH-JKMN",
             "Kaizen at home",
+            None,
         );
         assert_eq!(
             link,
             "kaizen://pair?server=http%3A%2F%2F192.168.1.10%3A8420&code=ABCD-EFGH-JKMN&name=Kaizen%20at%20home"
         );
         assert!(qr_for_terminal(&link).is_some_and(|q| q.contains('█')));
+        let pinned = pair_link("https://pi:8420", "C", "K", Some("ab12"));
+        assert!(pinned.ends_with("&name=K&fp=ab12"));
     }
 
     #[test]
     fn ipv6_urls_are_bracketed() {
         assert_eq!(
-            http_url("fd00::5".parse().unwrap(), 8420),
+            server_url("fd00::5".parse().unwrap(), 8420, false),
             "http://[fd00::5]:8420"
+        );
+        assert_eq!(
+            server_url("10.0.0.2".parse().unwrap(), 8420, true),
+            "https://10.0.0.2:8420"
         );
     }
 }

@@ -12,6 +12,9 @@ pub struct CliConfig {
     pub token: Option<String>,
     pub email: Option<String>,
     pub server_name: Option<String>,
+    /// SHA-256 of a self-signed server certificate, from the pairing link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
 }
 
 pub fn path() -> PathBuf {
@@ -32,6 +35,9 @@ impl CliConfig {
         }
         if let Ok(t) = std::env::var("KAIZEN_TOKEN") {
             c.token = Some(t);
+        }
+        if let Ok(f) = std::env::var("KAIZEN_FINGERPRINT") {
+            c.fingerprint = Some(f);
         }
         c
     }

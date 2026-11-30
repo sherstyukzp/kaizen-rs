@@ -11,6 +11,7 @@ mdns-sd.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
 serde.workspace = true
+sha2.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
@@ -20,6 +21,8 @@ kaizen-api.workspace = true
 kaizen-store.workspace = true
 axum.workspace = true
 kaizen-mcp.workspace = true
+axum-server.workspace = true
+rcgen.workspace = true
 uuid.workspace = true
 
 [lints]

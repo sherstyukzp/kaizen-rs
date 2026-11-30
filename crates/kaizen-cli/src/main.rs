@@ -37,6 +37,9 @@ enum Command {
         server: Option<String>,
         #[arg(long)]
         email: Option<String>,
+        /// SHA-256 of the server's self-signed certificate (`kaizen-server status`).
+        #[arg(long)]
+        fingerprint: Option<String>,
     },
     /// Sign in with a pairing code from `kaizen-server pair`, or the whole
     /// `kaizen://pair?...` link.
@@ -44,6 +47,9 @@ enum Command {
         /// Server address, or the pairing link.
         server_or_link: String,
         code: Option<String>,
+        /// SHA-256 of the server's self-signed certificate (`kaizen-server status`).
+        #[arg(long)]
+        fingerprint: Option<String>,
     },
     /// Create an account (the first one on a server becomes the admin).
     Register {
@@ -52,6 +58,9 @@ enum Command {
         email: String,
         #[arg(long)]
         invite: Option<String>,
+        /// SHA-256 of the server's self-signed certificate (`kaizen-server status`).
+        #[arg(long)]
+        fingerprint: Option<String>,
     },
     /// Sign out on the server and forget the token here.
     Logout,
@@ -161,9 +170,15 @@ fn client(cfg: &CliConfig) -> Result<Client> {
         .token
         .as_deref()
         .ok_or("not signed in: run `kaizen login`")?;
-    Client::new(server)
-        .map(|c| c.with_token(token))
-        .map_err(api_err)
+    connect(server, cfg.fingerprint.as_deref()).map(|c| c.with_token(token))
+}
+
+fn connect(server: &str, fingerprint: Option<&str>) -> Result<Client> {
+    match fingerprint {
+        Some(fp) => Client::pinned(server, fp),
+        None => Client::new(server),
+    }
+    .map_err(api_err)
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -220,6 +235,7 @@ async fn pick_server(server: Option<String>) -> Result<String> {
 async fn save_session(
     client: &Client,
     session: kaizen_client::Session,
+    fingerprint: Option<String>,
     json_out: bool,
 ) -> Result<()> {
     let info = client.info().await.map_err(api_err)?;
@@ -228,6 +244,7 @@ async fn save_session(
         token: Some(session.token),
         email: session.user["email"].as_str().map(str::to_owned),
         server_name: info["name"].as_str().map(str::to_owned),
+        fingerprint,
     };
     cfg.save()?;
     if json_out {
@@ -242,21 +259,33 @@ async fn save_session(
     Ok(())
 }
 
-/// Parses `kaizen://pair?server=...&code=...`.
-fn parse_pair_link(link: &str) -> Option<(String, String)> {
+struct PairLink {
+    server: String,
+    code: String,
+    fingerprint: Option<String>,
+}
+
+/// Parses `kaizen://pair?server=...&code=...[&fp=...]`.
+fn parse_pair_link(link: &str) -> Option<PairLink> {
     let query = link.strip_prefix("kaizen://pair?")?;
     let mut server = None;
     let mut code = None;
+    let mut fingerprint = None;
     for pair in query.split('&') {
         let (k, v) = pair.split_once('=')?;
         let v = percent_decode(v);
         match k {
             "server" => server = Some(v),
             "code" => code = Some(v),
+            "fp" => fingerprint = Some(v),
             _ => {}
         }
     }
-    Some((server?, code?))
+    Some(PairLink {
+        server: server?,
+        code: code?,
+        fingerprint,
+    })
 }
 
 fn percent_decode(s: &str) -> String {
@@ -358,9 +387,14 @@ async fn run(cli: Cli) -> Result<()> {
                 }
             });
         }
-        Command::Login { server, email } => {
+        Command::Login {
+            server,
+            email,
+            fingerprint,
+        } => {
+            let fingerprint = fingerprint.or(cfg.fingerprint.clone());
             let server = pick_server(server.or(cfg.server.clone())).await?;
-            let client = Client::new(&server).map_err(api_err)?;
+            let client = connect(&server, fingerprint.as_deref())?;
             client.info().await.map_err(api_err)?;
             let email = match email {
                 Some(e) => e,
@@ -371,20 +405,27 @@ async fn run(cli: Cli) -> Result<()> {
                 .login(&email, &password, &device_name())
                 .await
                 .map_err(api_err)?;
-            save_session(&client, session, json_out).await?;
+            save_session(&client, session, fingerprint, json_out).await?;
         }
         Command::Pair {
             server_or_link,
             code,
+            fingerprint,
         } => {
-            let (server, code) = match (parse_pair_link(&server_or_link), code) {
-                (Some((s, c)), _) => (s, c),
-                (None, Some(c)) => (server_or_link, c),
+            let link = match (parse_pair_link(&server_or_link), code) {
+                (Some(link), _) => link,
+                (None, Some(code)) => PairLink {
+                    server: server_or_link,
+                    code,
+                    fingerprint: None,
+                },
                 (None, None) => {
                     return Err("give the server and the code, or the kaizen://pair link".into());
                 }
             };
-            let client = Client::new(&server).map_err(api_err)?;
+            let (server, code) = (link.server, link.code);
+            let fingerprint = fingerprint.or(link.fingerprint);
+            let client = connect(&server, fingerprint.as_deref())?;
             let session = client
                 .pair(&code, &device_name())
                 .await
@@ -394,21 +435,22 @@ async fn run(cli: Cli) -> Result<()> {
                     }
                     other => api_err(other),
                 })?;
-            save_session(&client, session, json_out).await?;
+            save_session(&client, session, fingerprint, json_out).await?;
         }
         Command::Register {
             server,
             email,
             invite,
+            fingerprint,
         } => {
-            let client = Client::new(&server).map_err(api_err)?;
+            let client = connect(&server, fingerprint.as_deref())?;
             let password = rpassword::prompt_password("Choose a password (8+ characters): ")
                 .map_err(|e| e.to_string())?;
             let session = client
                 .register(&email, &password, invite.as_deref(), &device_name())
                 .await
                 .map_err(api_err)?;
-            save_session(&client, session, json_out).await?;
+            save_session(&client, session, fingerprint, json_out).await?;
         }
         Command::Logout => {
             if let Ok(c) = client(&cfg) {
@@ -726,12 +768,16 @@ mod tests {
 
     #[test]
     fn pair_links_parse() {
-        let (s, c) = parse_pair_link(
+        let l = parse_pair_link(
             "kaizen://pair?server=http%3A%2F%2F192.168.1.10%3A8420&code=ABCD-EFGH-JKMN&name=K",
         )
         .unwrap();
-        assert_eq!(s, "http://192.168.1.10:8420");
-        assert_eq!(c, "ABCD-EFGH-JKMN");
+        assert_eq!(l.server, "http://192.168.1.10:8420");
+        assert_eq!(l.code, "ABCD-EFGH-JKMN");
+        assert!(l.fingerprint.is_none());
+        let l =
+            parse_pair_link("kaizen://pair?server=https%3A%2F%2Fpi%3A8420&code=C&fp=ab12").unwrap();
+        assert_eq!(l.fingerprint.as_deref(), Some("ab12"));
         assert!(parse_pair_link("https://example.com").is_none());
     }
 
