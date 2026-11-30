@@ -413,3 +413,83 @@ mod tests {
         assert!(!store.invite_is_valid("code").await.unwrap());
     }
 }
+
+impl Store {
+    /// A stable random id for this server, created on first use.
+    pub async fn server_id(&self) -> Result<Uuid> {
+        let fresh = Uuid::now_v7().to_string();
+        sqlx::query(
+            "INSERT INTO server_meta (key, value) VALUES ('server_id', ?) ON CONFLICT DO NOTHING",
+        )
+        .bind(&fresh)
+        .execute(self.pool())
+        .await?;
+        let id: String =
+            sqlx::query_scalar("SELECT value FROM server_meta WHERE key = 'server_id'")
+                .fetch_one(self.pool())
+                .await?;
+        parse_uuid(&id)
+    }
+
+    pub async fn create_pair_code(
+        &self,
+        user_id: Uuid,
+        code_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<()> {
+        sqlx::query("INSERT INTO pair_codes (code_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+            .bind(code_hash)
+            .bind(user_id.to_string())
+            .bind(ts(Utc::now()))
+            .bind(ts(expires_at))
+            .execute(self.pool())
+            .await
+            .map_err(|e| unique_violation(e, "pair code"))?;
+        Ok(())
+    }
+
+    /// Uses up a pairing code and returns whose it was.
+    pub async fn redeem_pair_code(&self, code_hash: &str) -> Result<Option<Uuid>> {
+        let now = ts(Utc::now());
+        let user: Option<String> = sqlx::query_scalar(
+            "UPDATE pair_codes SET used_at = ?
+             WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?
+             RETURNING user_id",
+        )
+        .bind(&now)
+        .bind(code_hash)
+        .bind(&now)
+        .fetch_optional(self.pool())
+        .await?;
+        user.map(|u| parse_uuid(&u)).transpose()
+    }
+}
+
+#[cfg(test)]
+mod pairing_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn server_id_is_stable() {
+        let store = Store::in_memory().await.unwrap();
+        assert_eq!(
+            store.server_id().await.unwrap(),
+            store.server_id().await.unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn pair_codes_are_single_use_and_expire() {
+        let store = Store::in_memory().await.unwrap();
+        let u = store.create_user("a@x", "h", None, true).await.unwrap();
+        let soon = Utc::now() + chrono::Duration::minutes(10);
+        store.create_pair_code(u.id, "c1", soon).await.unwrap();
+        assert_eq!(store.redeem_pair_code("c1").await.unwrap(), Some(u.id));
+        assert_eq!(store.redeem_pair_code("c1").await.unwrap(), None);
+        store
+            .create_pair_code(u.id, "c2", Utc::now() - chrono::Duration::seconds(1))
+            .await
+            .unwrap();
+        assert_eq!(store.redeem_pair_code("c2").await.unwrap(), None);
+    }
+}

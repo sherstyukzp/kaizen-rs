@@ -34,6 +34,40 @@ pub fn new_secret(prefix: &str) -> String {
     format!("{prefix}{}", URL_SAFE_NO_PAD.encode(bytes))
 }
 
+const CROCKFORD: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+/// A pairing code a person can also type: 12 Crockford base32 characters
+/// (60 bits) shown as `XXXX-XXXX-XXXX`.
+pub fn new_pair_code() -> String {
+    let mut bytes = [0u8; 12];
+    rand::fill(&mut bytes);
+    let chars: Vec<char> = bytes
+        .iter()
+        .map(|b| CROCKFORD[usize::from(b & 31)] as char)
+        .collect();
+    chars
+        .chunks(4)
+        .map(|c| c.iter().collect::<String>())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// Canonical form of a typed pairing code: no separators, upper case, and
+/// the look-alikes O, I, L read as 0, 1, 1.
+pub fn normalize_pair_code(code: &str) -> String {
+    code.chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| match c.to_ascii_uppercase() {
+            'O' => '0',
+            'I' | 'L' => '1',
+            other => other,
+        })
+        .collect()
+}
+
+/// How long a pairing code works.
+pub const PAIR_CODE_MINUTES: i64 = 10;
+
 /// How secrets are stored: SHA-256, hex. Tokens have 256 bits of entropy, so
 /// a fast hash is enough.
 pub fn secret_hash(secret: &str) -> String {
@@ -188,6 +222,8 @@ pub fn routes() -> Router<AppState> {
         .route("/v1/auth/register", post(register))
         .route("/v1/auth/login", post(login))
         .route("/v1/auth/logout", post(logout))
+        .route("/v1/auth/pair", post(pair))
+        .route("/v1/me/pair-codes", post(create_pair_code))
         .route("/v1/me", get(me))
         .route("/v1/me/password", post(change_password))
         .route("/v1/me/tokens", get(list_tokens))
@@ -313,6 +349,69 @@ async fn login(
         )),
         _ => Err(ApiError::Unauthorized),
     }
+}
+
+#[derive(Deserialize)]
+struct PairBody {
+    code: String,
+    device_name: Option<String>,
+}
+
+/// Signs a new device in with a code from `kaizen-server pair` or another
+/// signed-in device.
+async fn pair(
+    State(state): State<AppState>,
+    Json(body): Json<PairBody>,
+) -> Result<(StatusCode, Json<Session>), ApiError> {
+    let hash = secret_hash(&normalize_pair_code(&body.code));
+    let user_id = state
+        .store
+        .redeem_pair_code(&hash)
+        .await?
+        .ok_or(ApiError::Unauthorized)?;
+    let user = state.store.user(user_id).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(issue_device_token(&state, user, body.device_name).await?),
+    ))
+}
+
+#[derive(Serialize)]
+pub struct PairCode {
+    pub code: String,
+    pub expires_at: DateTime<Utc>,
+}
+
+/// Creates a pairing code for `user_id` and stores its hash.
+pub async fn issue_pair_code(
+    store: &kaizen_store::Store,
+    user_id: Uuid,
+) -> Result<PairCode, ApiError> {
+    let code = new_pair_code();
+    let expires_at = Utc::now() + Duration::minutes(PAIR_CODE_MINUTES);
+    store
+        .create_pair_code(
+            user_id,
+            &secret_hash(&normalize_pair_code(&code)),
+            expires_at,
+        )
+        .await?;
+    Ok(PairCode { code, expires_at })
+}
+
+async fn create_pair_code(
+    State(state): State<AppState>,
+    auth: Auth,
+) -> Result<(StatusCode, Json<PairCode>), ApiError> {
+    if auth.token.kind != TokenKind::Device {
+        return Err(ApiError::Forbidden(
+            "pairing codes can only be created from a signed-in device",
+        ));
+    }
+    Ok((
+        StatusCode::CREATED,
+        Json(issue_pair_code(&state.store, auth.user_id).await?),
+    ))
 }
 
 async fn logout(State(state): State<AppState>, auth: Auth) -> Result<StatusCode, ApiError> {
@@ -496,6 +595,18 @@ mod tests {
         assert_ne!(a, new_secret("kz_"));
         assert_eq!(secret_hash("x"), secret_hash("x"));
         assert_eq!(secret_hash("x").len(), 64);
+    }
+
+    #[test]
+    fn pair_codes_survive_typing() {
+        let code = new_pair_code();
+        assert_eq!(code.len(), 14);
+        let typed = code
+            .to_lowercase()
+            .replace('-', " ")
+            .replace('0', "o")
+            .replace('1', "l");
+        assert_eq!(normalize_pair_code(&typed), normalize_pair_code(&code));
     }
 
     #[test]

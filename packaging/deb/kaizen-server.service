@@ -1,0 +1,22 @@
+[Unit]
+Description=Kaizen server
+Documentation=https://github.com/sherstyukzp/kaizen-rs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kaizen
+Group=kaizen
+Environment=KAIZEN_DATA_DIR=/var/lib/kaizen
+ExecStart=/usr/bin/kaizen-server serve
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/kaizen
+
+[Install]
+WantedBy=multi-user.target

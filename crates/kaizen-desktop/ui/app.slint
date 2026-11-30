@@ -1,0 +1,324 @@
+import { Button, LineEdit, CheckBox, TabWidget, ListView, ProgressIndicator, VerticalBox, HorizontalBox, Palette } from "std-widgets.slint";
+
+export struct TaskRow {
+    id: string,
+    title: string,
+    detail: string,
+    done: bool,
+    overdue: bool,
+    priority: int, // 0 none .. 3 high
+}
+
+export struct HabitRow {
+    id: string,
+    title: string,
+    done: bool,
+    streak: int,
+    scheduled: bool,
+}
+
+export struct GoalRow {
+    title: string,
+    progress: float, // 0..1
+    detail: string,
+}
+
+component SectionTitle inherits Text {
+    font-size: 13px;
+    font-weight: 600;
+    color: Palette.foreground.with-alpha(0.6);
+}
+
+component TaskItem inherits Rectangle {
+    in property <TaskRow> task;
+    callback toggled(bool);
+    height: 40px;
+    HorizontalBox {
+        padding-top: 4px;
+        padding-bottom: 4px;
+        CheckBox {
+            checked: task.done;
+            toggled => { root.toggled(self.checked); }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: task.title;
+                overflow: elide;
+                color: task.done ? Palette.foreground.with-alpha(0.45) : Palette.foreground;
+            }
+            if task.detail != "": Text {
+                text: task.detail;
+                font-size: 11px;
+                color: task.overdue ? #d9534f : Palette.foreground.with-alpha(0.55);
+            }
+        }
+        Text {
+            horizontal-stretch: 0;
+            vertical-alignment: center;
+            text: task.priority == 3 ? "!!!" : task.priority == 2 ? "!!" : task.priority == 1 ? "!" : "";
+            color: #e8590c;
+        }
+    }
+}
+
+component TaskList inherits VerticalLayout {
+    in property <[TaskRow]> tasks;
+    in property <string> empty-text;
+    callback toggled(string, bool);
+    if tasks.length == 0: Text {
+        text: empty-text;
+        horizontal-alignment: center;
+        color: Palette.foreground.with-alpha(0.5);
+        height: 60px;
+        vertical-alignment: center;
+    }
+    ListView {
+        for t in tasks: TaskItem {
+            task: t;
+            toggled(done) => { root.toggled(t.id, done); }
+        }
+    }
+}
+
+component SignIn inherits VerticalBox {
+    in-out property <string> server;
+    in property <string> error;
+    in property <bool> busy;
+    callback pair(string, string);
+    callback login(string, string, string);
+    property <string> code;
+    property <string> email;
+    property <string> password;
+    alignment: center;
+    padding: 40px;
+    spacing: 12px;
+
+    Text {
+        text: "Kaizen";
+        font-size: 28px;
+        font-weight: 700;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: "Connect to your Kaizen server";
+        horizontal-alignment: center;
+        color: Palette.foreground.with-alpha(0.6);
+    }
+    LineEdit {
+        placeholder-text: "Server address or kaizen://pair link";
+        text <=> root.server;
+    }
+    Text { text: "With a pairing code from `kaizen-server pair`:"; font-size: 12px; }
+    HorizontalBox {
+        padding: 0;
+        LineEdit {
+            placeholder-text: "XXXX-XXXX-XXXX";
+            text <=> root.code;
+            accepted => { root.pair(root.server, root.code); }
+        }
+        Button {
+            text: "Pair";
+            primary: true;
+            enabled: !busy;
+            clicked => { root.pair(root.server, root.code); }
+        }
+    }
+    Text { text: "Or with email and password:"; font-size: 12px; }
+    LineEdit { placeholder-text: "Email"; text <=> root.email; }
+    HorizontalBox {
+        padding: 0;
+        LineEdit {
+            placeholder-text: "Password";
+            input-type: InputType.password;
+            text <=> root.password;
+            accepted => { root.login(root.server, root.email, root.password); }
+        }
+        Button {
+            text: "Sign in";
+            enabled: !busy;
+            clicked => { root.login(root.server, root.email, root.password); }
+        }
+    }
+    if error != "": Text {
+        text: error;
+        color: #d9534f;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Kaizen";
+    preferred-width: 760px;
+    preferred-height: 560px;
+    min-width: 520px;
+    min-height: 420px;
+
+    in property <bool> signed-in;
+    in property <string> account;
+    in property <string> status;
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <string> server;
+    in property <string> date-title;
+    in property <[TaskRow]> overdue;
+    in property <[TaskRow]> today;
+    in property <[TaskRow]> inbox;
+    in property <[TaskRow]> upcoming;
+    in property <[HabitRow]> habits;
+    in property <[GoalRow]> goals;
+
+    callback pair(string, string);
+    callback login(string, string, string);
+    callback sign-out();
+    callback refresh();
+    callback add-task(string);
+    callback toggle-task(string, bool);
+    callback toggle-habit(string, bool);
+
+    property <string> new-task;
+
+    if !signed-in: SignIn {
+        server <=> root.server;
+        error: root.error;
+        busy: root.busy;
+        pair(s, c) => { root.pair(s, c); }
+        login(s, e, p) => { root.login(s, e, p); }
+    }
+
+    if signed-in: VerticalBox {
+        HorizontalBox {
+            padding: 0;
+            LineEdit {
+                placeholder-text: "Add a task to the inbox and press Enter";
+                text <=> root.new-task;
+                accepted => {
+                    root.add-task(root.new-task);
+                    root.new-task = "";
+                }
+            }
+            Button {
+                text: "Refresh";
+                enabled: !busy;
+                clicked => { root.refresh(); }
+            }
+            Button {
+                text: "Sign out";
+                clicked => { root.sign-out(); }
+            }
+        }
+        TabWidget {
+            Tab {
+                title: "Today";
+                VerticalBox {
+                    Text { text: root.date-title; font-size: 20px; font-weight: 700; }
+                    if overdue.length > 0: SectionTitle { text: "Overdue"; }
+                    if overdue.length > 0: TaskList {
+                        tasks: root.overdue;
+                        height: min(root.overdue.length * 44px, 176px);
+                        vertical-stretch: 0;
+                        toggled(id, done) => { root.toggle-task(id, done); }
+                    }
+                    SectionTitle { text: "Today"; }
+                    TaskList {
+                        tasks: root.today;
+                        empty-text: "Nothing planned for today.";
+                        toggled(id, done) => { root.toggle-task(id, done); }
+                    }
+                }
+            }
+            Tab {
+                title: "Inbox";
+                TaskList {
+                    tasks: root.inbox;
+                    empty-text: "The inbox is empty.";
+                    toggled(id, done) => { root.toggle-task(id, done); }
+                }
+            }
+            Tab {
+                title: "Upcoming";
+                TaskList {
+                    tasks: root.upcoming;
+                    empty-text: "Nothing scheduled.";
+                    toggled(id, done) => { root.toggle-task(id, done); }
+                }
+            }
+            Tab {
+                title: "Habits";
+                VerticalBox {
+                    if habits.length == 0: Text {
+                        text: "No habits yet.";
+                        horizontal-alignment: center;
+                        color: Palette.foreground.with-alpha(0.5);
+                    }
+                    ListView {
+                        for h in root.habits: HorizontalBox {
+                            height: 40px;
+                            CheckBox {
+                                checked: h.done;
+                                enabled: h.scheduled;
+                                toggled => { root.toggle-habit(h.id, self.checked); }
+                            }
+                            Text {
+                                text: h.title;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                color: h.scheduled ? Palette.foreground : Palette.foreground.with-alpha(0.45);
+                            }
+                            Text {
+                                horizontal-stretch: 0;
+                                vertical-alignment: center;
+                                text: h.streak > 0 ? "🔥 " + h.streak : (h.scheduled ? "" : "not today");
+                                color: Palette.foreground.with-alpha(0.6);
+                            }
+                        }
+                    }
+                }
+            }
+            Tab {
+                title: "Goals";
+                VerticalBox {
+                    if goals.length == 0: Text {
+                        text: "No active goals.";
+                        horizontal-alignment: center;
+                        color: Palette.foreground.with-alpha(0.5);
+                    }
+                    ListView {
+                        for g in root.goals: VerticalBox {
+                            HorizontalLayout {
+                                Text { text: g.title; font-weight: 600; horizontal-stretch: 1; }
+                                Text {
+                                    horizontal-stretch: 0;
+                                    text: Math.round(g.progress * 100) + "%";
+                                }
+                            }
+                            ProgressIndicator { progress: g.progress; }
+                            if g.detail != "": Text {
+                                text: g.detail;
+                                font-size: 11px;
+                                color: Palette.foreground.with-alpha(0.55);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            Text {
+                horizontal-stretch: 1;
+                text: root.error != "" ? root.error : root.status;
+                font-size: 11px;
+                color: root.error != "" ? #d9534f : Palette.foreground.with-alpha(0.55);
+                overflow: elide;
+            }
+            Text {
+                horizontal-stretch: 0;
+                text: root.account;
+                font-size: 11px;
+                color: Palette.foreground.with-alpha(0.55);
+            }
+        }
+    }
+}

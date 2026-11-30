@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+build = "build.rs"
+
 [[bin]]
 name = "kaizen-server"
 path = "src/main.rs"
@@ -18,12 +20,45 @@ axum.workspace = true
 chrono.workspace = true
 clap.workspace = true
 dirs.workspace = true
+local-ip-address.workspace = true
+mdns-sd.workspace = true
+qrcode.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
 rpassword.workspace = true
 serde.workspace = true
 tokio.workspace = true
 toml.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+flate2.workspace = true
+axum-server.workspace = true
+kaizen-client.workspace = true
+rcgen.workspace = true
+rustls-pemfile.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+sha2.workspace = true
+tar.workspace = true
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+name = "kaizen"
+maintainer = "sherstyukzp <sherstyukzp@users.noreply.github.com>"
+section = "net"
+priority = "optional"
+extended-description = """\
+Self-hosted backend for the Kaizen planner: tasks, habits, goals and notes. \
+One binary with SQLite inside. Includes the kaizen command line app and an \
+MCP server for AI assistants. Runs as the kaizen user with data in \
+/var/lib/kaizen."""
+depends = "adduser"
+assets = [
+    ["target/release/kaizen-server", "usr/bin/", "755"],
+    ["target/release/kaizen", "usr/bin/", "755"],
+    ["../../README.md", "usr/share/doc/kaizen/README.md", "644"],
+]
+maintainer-scripts = "../../packaging/deb/"
+systemd-units = { unit-name = "kaizen-server", unit-scripts = "../../packaging/deb/", enable = true, start = true, restart-after-upgrade = true }

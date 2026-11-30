@@ -1,0 +1,30 @@
+[package]
+name = "kaizen-client"
+description = "HTTP client for a Kaizen server, with LAN discovery"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+dirs.workspace = true
+mdns-sd.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde.workspace = true
+sha2.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+kaizen-api.workspace = true
+kaizen-store.workspace = true
+axum.workspace = true
+kaizen-mcp.workspace = true
+axum-server.workspace = true
+rcgen.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true
