@@ -26,6 +26,8 @@ const MIN_PASSWORD_CHARS: usize = 8;
 const MAX_PASSWORD_CHARS: usize = 256;
 /// API keys with only this scope can read but not write.
 pub const SCOPE_READ: &str = "read";
+/// A key for a companion device (e.g. an e-ink display): only `/v1/device/*`.
+pub const SCOPE_DEVICE: &str = "device";
 
 /// A new random secret, e.g. a token `kz_...` or an invite code.
 pub fn new_secret(prefix: &str) -> String {
@@ -146,6 +148,11 @@ impl Auth {
     pub fn read_only(&self) -> bool {
         self.token.kind == TokenKind::ApiKey && self.token.scopes == [SCOPE_READ]
     }
+
+    /// A companion-device key, limited to the `/v1/device/*` routes.
+    pub fn device_only(&self) -> bool {
+        self.token.kind == TokenKind::ApiKey && self.token.scopes == [SCOPE_DEVICE]
+    }
 }
 
 impl Auth {
@@ -174,6 +181,9 @@ impl FromRequestParts<AppState> for Auth {
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let auth = Auth::from_token(parts, state).await?;
+        if auth.device_only() && !parts.uri.path().starts_with("/v1/device/") {
+            return Err(ApiError::Forbidden("this key only works for /v1/device"));
+        }
         if auth.read_only() && !matches!(parts.method, Method::GET | Method::HEAD) {
             return Err(ApiError::Forbidden("this API key is read-only"));
         }
@@ -193,6 +203,9 @@ pub async fn require_auth(
     use axum::response::IntoResponse;
     let (mut parts, body) = request.into_parts();
     match Auth::from_token(&parts, &state).await {
+        Ok(auth) if auth.device_only() => {
+            ApiError::Forbidden("this key only works for /v1/device").into_response()
+        }
         Ok(auth) => {
             parts.extensions.insert(auth);
             next.run(axum::extract::Request::from_parts(parts, body))
@@ -491,7 +504,8 @@ async fn revoke_token(
 #[derive(Deserialize)]
 struct ApiKeyBody {
     name: String,
-    /// `["read"]` for a read-only key; empty or absent for full access.
+    /// `["read"]` for a read-only key, `["device"]` for a companion device
+    /// (only `/v1/device/*`); empty or absent for full access.
     #[serde(default)]
     scopes: Vec<String>,
     expires_in_days: Option<u32>,
@@ -522,10 +536,14 @@ async fn create_api_key(
             "must be 1 to 120 characters",
         ));
     }
-    if body.scopes.iter().any(|s| s != SCOPE_READ) {
+    let known = body
+        .scopes
+        .iter()
+        .all(|s| s == SCOPE_READ || s == SCOPE_DEVICE);
+    if !known || body.scopes.len() > 1 {
         return Err(ApiError::invalid_field(
             "scopes",
-            "only \"read\" is supported",
+            "must be [], [\"read\"] or [\"device\"]",
         ));
     }
     let key = new_secret("kz_");

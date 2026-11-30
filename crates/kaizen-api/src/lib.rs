@@ -7,11 +7,13 @@
 //! - `/v1/{collection}`: CRUD for every entity (`tasks`, `goals`, ...).
 //! - `/v1/views/*`: Today, Inbox, Upcoming, habits and goals with computed state.
 //! - `/v1/sync/push`, `/v1/sync/pull`: the sync protocol from `kaizen-sync`.
+//! - `/v1/device/*`: a compact Today and toggle buttons for companion devices.
 //!
 //! Every write, whether from CRUD or sync, goes through the same store path,
 //! so it gets a revision and reaches other devices.
 
 mod auth;
+mod device;
 mod entities;
 mod error;
 mod openapi;
@@ -79,6 +81,7 @@ pub fn router(state: AppState) -> Router {
         .merge(auth::routes())
         .merge(sync::routes())
         .merge(views::routes())
+        .merge(device::routes())
         .merge(entities::routes())
         .with_state(state)
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))

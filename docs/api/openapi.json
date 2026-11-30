@@ -1549,6 +1549,212 @@
         ]
       }
     },
+    "/v1/device/habits/{id}/toggle": {
+      "post": {
+        "description": "Marks today's habit done with its daily target as the amount, or removes today's entries if it is done.",
+        "operationId": "deviceToggleHabit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The habit's status today"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Device"
+        ]
+      }
+    },
+    "/v1/device/tasks/{id}/toggle": {
+      "post": {
+        "operationId": "deviceToggleTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The task after completing or reopening it"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Device"
+        ]
+      }
+    },
+    "/v1/device/today": {
+      "get": {
+        "description": "Compact Today for companion devices (e-ink displays). Works with a `[\"device\"]` API key, which can call only `/v1/device/*`.",
+        "operationId": "deviceToday",
+        "parameters": [
+          {
+            "description": "Most tasks and habits to list. Default 8.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "date": {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    "habits": {
+                      "items": {
+                        "properties": {
+                          "done": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "streak": {
+                            "type": "integer"
+                          },
+                          "target": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "habits_done": {
+                      "type": "integer"
+                    },
+                    "habits_total": {
+                      "type": "integer"
+                    },
+                    "tasks": {
+                      "items": {
+                        "properties": {
+                          "done": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "overdue": {
+                            "type": "boolean"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "tasks_open": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "tasks",
+                    "habits",
+                    "tasks_open",
+                    "habits_done",
+                    "habits_total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Open tasks, today's habits and totals; titles are cut to 40 characters"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        },
+        "tags": [
+          "Device"
+        ]
+      }
+    },
     "/v1/goal-progress": {
       "get": {
         "operationId": "listGoalProgressEntry",
