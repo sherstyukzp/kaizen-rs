@@ -41,6 +41,9 @@ a signed-in device (`POST /v1/me/api-keys` with `{"name": "claude"}`, or
 `Authorization: Bearer <key>`. Tools cover tasks, habits, goals, notes, life
 areas, tags, people and smart lists; start with `get_daily_summary`.
 
+The REST API is described by OpenAPI 3.1 at `/v1/openapi.json`; a copy lives
+in [docs/api/openapi.json](docs/api/openapi.json) for client code generation.
+
 ## Development
 
 ```sh

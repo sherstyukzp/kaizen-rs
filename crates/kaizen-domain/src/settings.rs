@@ -1,11 +1,12 @@
 use chrono::{DateTime, NaiveDate, Utc, Weekday};
 use chrono_tz::Tz;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::entity::{Entity, EntityKind};
 use crate::error::{ValidationError, check};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 pub enum TimeFormat {
     #[default]
     #[serde(rename = "24h")]
@@ -16,7 +17,7 @@ pub enum TimeFormat {
 
 /// Per-user preferences. There is exactly one settings record per user; its
 /// id is the user's id.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct UserSettings {
     pub display_name: Option<String>,

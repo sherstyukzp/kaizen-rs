@@ -1,6 +1,7 @@
 //! The Kaizen HTTP API, version 1.
 //!
 //! - `/v1/info`: server name and how to sign up (no auth).
+//! - `/v1/openapi.json`: the OpenAPI 3.1 description (no auth).
 //! - `/v1/auth/*`: register, log in, log out.
 //! - `/v1/me/*`: profile, password, devices and API keys; `/v1/admin/*`.
 //! - `/v1/{collection}`: CRUD for every entity (`tasks`, `goals`, ...).
@@ -13,6 +14,7 @@
 mod auth;
 mod entities;
 mod error;
+mod openapi;
 mod sync;
 mod views;
 
@@ -28,6 +30,7 @@ use tower_http::trace::TraceLayer;
 
 pub use auth::{Auth, hash_password, new_secret, require_auth, secret_hash};
 pub use error::ApiError;
+pub use openapi::spec as openapi_spec;
 
 /// Largest request body accepted (a full push of 500 mutations fits easily).
 pub const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
@@ -69,6 +72,7 @@ impl AppState {
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/v1/info", get(info))
+        .route("/v1/openapi.json", get(openapi::serve))
         .merge(auth::routes())
         .merge(sync::routes())
         .merge(views::routes())

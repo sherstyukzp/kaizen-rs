@@ -1,10 +1,11 @@
 use chrono::{DateTime, NaiveDate, Utc};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::entity::{Entity, EntityKind, Id, Reference, opt_ref, refs};
 use crate::error::{ValidationError, check};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum GoalStatus {
     #[default]
@@ -15,7 +16,7 @@ pub enum GoalStatus {
 }
 
 /// How progress towards a goal is measured.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum GoalProgressType {
     /// Share of linked tasks that are completed.
@@ -43,7 +44,7 @@ impl GoalProgressType {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct Goal {
     pub title: String,
@@ -189,7 +190,7 @@ impl Entity for Goal {
 }
 
 /// One measurement towards a goal, e.g. "saved $1200 on 3 March".
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct GoalProgressEntry {
     pub goal_id: Id,
     pub date: NaiveDate,

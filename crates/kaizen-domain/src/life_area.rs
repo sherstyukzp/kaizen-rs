@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::entity::{Entity, EntityKind};
@@ -6,7 +7,7 @@ use crate::error::{ValidationError, check};
 
 /// A broad area of life (health, work, family) that groups goals, habits,
 /// tasks and notes.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct LifeArea {
     pub name: String,

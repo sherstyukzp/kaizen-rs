@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, NaiveTime, Utc, Weekday};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::entity::{Entity, EntityKind, Id, Reference, opt_ref, refs};
@@ -9,7 +10,7 @@ use crate::error::{ValidationError, check};
 /// How far back streaks are counted.
 const MAX_STREAK_DAYS: u64 = 366;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HabitFrequency {
     /// On the listed weekdays.
@@ -21,7 +22,7 @@ pub enum HabitFrequency {
     Interval,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TargetPeriod {
     #[default]
@@ -32,7 +33,7 @@ pub enum TargetPeriod {
 }
 
 /// A quantity to reach, e.g. "8 cups of water a day".
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct HabitTarget {
     pub count: f64,
     /// `times`, `steps`, `kg`, `ml`, `minutes`, `km`, ... or any custom unit.
@@ -42,7 +43,7 @@ pub struct HabitTarget {
 }
 
 /// When a habit is finished and stops being scheduled.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum HabitEndCondition {
     #[default]
@@ -61,7 +62,7 @@ pub enum HabitEndCondition {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default)]
 pub struct Habit {
     pub title: String,
@@ -111,7 +112,7 @@ impl Default for Habit {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HabitEntryStatus {
     #[default]
@@ -122,7 +123,7 @@ pub enum HabitEntryStatus {
 
 /// A log of a habit on one day. A day may have several entries (e.g. several
 /// glasses of water logged from different devices); their values add up.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct HabitEntry {
     pub habit_id: Id,
     pub date: NaiveDate,

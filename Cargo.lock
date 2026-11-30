@@ -1054,6 +1054,7 @@ dependencies = [
  "kaizen-store",
  "kaizen-sync",
  "rand",
+ "schemars",
  "serde",
  "serde_json",
  "sha2",
@@ -1071,6 +1072,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "chrono-tz",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror",
@@ -1138,6 +1140,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "kaizen-domain",
+ "schemars",
  "serde",
  "serde_json",
  "uuid",
@@ -1607,6 +1610,7 @@ dependencies = [
  "schemars_derive",
  "serde",
  "serde_json",
+ "uuid",
 ]
 
 [[package]]
