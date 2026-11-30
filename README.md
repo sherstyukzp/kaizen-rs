@@ -15,9 +15,11 @@ on anything from a Raspberry Pi to a desktop.
 | `kaizen-store` | SQLite storage: users, tokens, invites and synced records |
 | `kaizen-api` | HTTP API `/v1`: auth, CRUD, views, sync |
 | `kaizen-mcp` | MCP tools for AI assistants, served at `/mcp` |
-| `kaizen-server` | The server binary: `serve`, `user`, `invite`, `backup` |
+| `kaizen-server` | The server binary: `serve`, `install`, `status`, `pair`, `user`, `invite`, `backup` |
+| `kaizen-client` | HTTP client for the API, with LAN discovery |
+| `kaizen-cli` | The `kaizen` command line app |
 
-The `kaizen` CLI and the Slint desktop app arrive later in the roadmap.
+The Slint desktop app arrives later in the roadmap.
 
 ## Running a server
 
@@ -41,9 +43,34 @@ Data lives in `~/.kaizen` (override with `--data-dir` or `KAIZEN_DATA_DIR`):
 `kaizen.db`, an optional `config.toml` (`server_name`, `bind`, `port`,
 `open_registration`, `mdns`) and `backups/`. `KAIZEN_LOG=debug` turns on more logging.
 
+## The `kaizen` CLI
+
+```sh
+kaizen discover                       # Kaizen servers on the LAN
+kaizen pair pi.local ABCD-EFGH-JKMN   # code from `kaizen-server pair`
+kaizen login                          # or email + password
+kaizen today
+kaizen add Buy milk --due tomorrow -p high
+kaizen done milk                      # by title words or the 6-char id
+kaizen tasks inbox                    # inbox | upcoming | open | completed
+kaizen habits
+kaizen log Running --value 5
+kaizen goals
+kaizen note "Ideas" -c -              # content from stdin
+kaizen export > kaizen-backup.json
+```
+
+Every command takes `--json` for scripts. The session is kept in
+`~/.config/kaizen/cli.json` (mode 0600); `KAIZEN_SERVER` and `KAIZEN_TOKEN`
+override it.
+
 ## Connecting an AI assistant (MCP)
 
-The server speaks MCP over streamable HTTP at `/mcp`. Create an API key from
+For assistants that run local MCP servers (Claude Desktop, Claude Code), sign
+in with the CLI and add a stdio server with the command `kaizen mcp`. It
+forwards to the server's `/mcp` with your device token.
+
+For remote MCP, the server speaks MCP over streamable HTTP at `/mcp`. Create an API key from
 a signed-in device (`POST /v1/me/api-keys` with `{"name": "claude"}`, or
 `{"name": "...", "scopes": ["read"]}` for a read-only key), then add
 `http://<server>:8420/mcp` as a remote MCP server with the header
