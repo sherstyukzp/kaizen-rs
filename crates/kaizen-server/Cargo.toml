@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 kaizen-api.workspace = true
+kaizen-mcp.workspace = true
 kaizen-store.workspace = true
 axum.workspace = true
 chrono.workspace = true

@@ -137,7 +137,8 @@ async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
     }
     tokio::spawn(housekeeping(store.clone()));
 
-    let app = kaizen_api::router(AppState::new(store.clone(), api));
+    let state = AppState::new(store.clone(), api);
+    let app = kaizen_api::router(state.clone()).merge(kaizen_mcp::router(state));
     let addr: SocketAddr = format!("{bind}:{port}")
         .parse()
         .map_err(|e| format!("bad address {bind}:{port}: {e}"))?;

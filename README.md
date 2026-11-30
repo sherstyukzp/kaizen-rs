@@ -14,9 +14,10 @@ on anything from a Raspberry Pi to a desktop.
 | `kaizen-sync` | Sync protocol: records, mutations, push/pull messages |
 | `kaizen-store` | SQLite storage: users, tokens, invites and synced records |
 | `kaizen-api` | HTTP API `/v1`: auth, CRUD, views, sync |
+| `kaizen-mcp` | MCP tools for AI assistants, served at `/mcp` |
 | `kaizen-server` | The server binary: `serve`, `user`, `invite`, `backup` |
 
-More crates (`kaizen-mcp`, the `kaizen` CLI) arrive as the roadmap progresses.
+The `kaizen` CLI and the Slint desktop app arrive later in the roadmap.
 
 ## Running a server
 
@@ -30,6 +31,15 @@ cargo run -p kaizen-server -- backup
 Data lives in `~/.kaizen` (override with `--data-dir` or `KAIZEN_DATA_DIR`):
 `kaizen.db`, an optional `config.toml` (`server_name`, `bind`, `port`,
 `open_registration`) and `backups/`. `KAIZEN_LOG=debug` turns on more logging.
+
+## Connecting an AI assistant (MCP)
+
+The server speaks MCP over streamable HTTP at `/mcp`. Create an API key from
+a signed-in device (`POST /v1/me/api-keys` with `{"name": "claude"}`, or
+`{"name": "...", "scopes": ["read"]}` for a read-only key), then add
+`http://<server>:8420/mcp` as a remote MCP server with the header
+`Authorization: Bearer <key>`. Tools cover tasks, habits, goals, notes, life
+areas, tags, people and smart lists; start with `get_daily_summary`.
 
 ## Development
 

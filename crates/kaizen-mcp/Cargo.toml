@@ -1,0 +1,28 @@
+[package]
+name = "kaizen-mcp"
+description = "Kaizen MCP server: tools for AI assistants over tasks, habits, goals and notes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kaizen-api.workspace = true
+kaizen-domain.workspace = true
+kaizen-store.workspace = true
+kaizen-sync.workspace = true
+axum.workspace = true
+chrono.workspace = true
+rmcp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

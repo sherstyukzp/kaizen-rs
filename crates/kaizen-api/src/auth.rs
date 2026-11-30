@@ -114,10 +114,9 @@ impl Auth {
     }
 }
 
-impl FromRequestParts<AppState> for Auth {
-    type Rejection = ApiError;
-
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+impl Auth {
+    /// Checks the bearer token without looking at the HTTP method.
+    async fn from_token(parts: &Parts, state: &AppState) -> Result<Self, ApiError> {
         let secret = parts
             .headers
             .get(header::AUTHORIZATION)
@@ -129,14 +128,43 @@ impl FromRequestParts<AppState> for Auth {
             .authenticate_token(&secret_hash(secret.trim()))
             .await?
             .ok_or(ApiError::Unauthorized)?;
-        let auth = Auth {
+        Ok(Auth {
             user_id: token.user_id,
             token,
-        };
+        })
+    }
+}
+
+impl FromRequestParts<AppState> for Auth {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
+        let auth = Auth::from_token(parts, state).await?;
         if auth.read_only() && !matches!(parts.method, Method::GET | Method::HEAD) {
             return Err(ApiError::Forbidden("this API key is read-only"));
         }
         Ok(auth)
+    }
+}
+
+/// Middleware for routes outside this crate (e.g. `/mcp`): rejects requests
+/// without a valid token and puts the [`Auth`] into the request extensions.
+/// Read-only keys pass for any method; the route must check
+/// [`Auth::read_only`] before writing.
+pub async fn require_auth(
+    State(state): State<AppState>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let (mut parts, body) = request.into_parts();
+    match Auth::from_token(&parts, &state).await {
+        Ok(auth) => {
+            parts.extensions.insert(auth);
+            next.run(axum::extract::Request::from_parts(parts, body))
+                .await
+        }
+        Err(e) => e.into_response(),
     }
 }
 
