@@ -1,5 +1,6 @@
-//! Where the CLI keeps its sign-in: `<config dir>/kaizen/cli.json`, readable
-//! only by the owner. `KAIZEN_SERVER` and `KAIZEN_TOKEN` override it, which
+//! The saved sign-in shared by the CLI and the desktop app:
+//! `<config dir>/kaizen/cli.json`, readable only by the owner.
+//! `KAIZEN_SERVER`, `KAIZEN_TOKEN` and `KAIZEN_FINGERPRINT` override it, which
 //! is handy for scripts and CI.
 
 use std::path::PathBuf;
@@ -7,7 +8,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
-pub struct CliConfig {
+pub struct SavedSession {
     pub server: Option<String>,
     pub token: Option<String>,
     pub email: Option<String>,
@@ -24,9 +25,9 @@ pub fn path() -> PathBuf {
         .join("cli.json")
 }
 
-impl CliConfig {
+impl SavedSession {
     pub fn load() -> Self {
-        let mut c: CliConfig = std::fs::read_to_string(path())
+        let mut c: SavedSession = std::fs::read_to_string(path())
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
@@ -49,6 +50,17 @@ impl CliConfig {
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         write_private(&p, &text).map_err(|e| format!("{}: {e}", p.display()))
+    }
+
+    /// A client for the saved server and token, honouring the pinned
+    /// certificate. `None` when not signed in.
+    pub fn client(&self) -> Option<crate::Result<crate::Client>> {
+        let (server, token) = (self.server.as_deref()?, self.token.as_deref()?);
+        let client = match self.fingerprint.as_deref() {
+            Some(fp) => crate::Client::pinned(server, fp),
+            None => crate::Client::new(server),
+        };
+        Some(client.map(|c| c.with_token(token)))
     }
 
     pub fn clear() -> Result<(), String> {

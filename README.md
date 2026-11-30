@@ -18,8 +18,7 @@ on anything from a Raspberry Pi to a desktop.
 | `kaizen-server` | The server binary: `serve`, `install`, `status`, `pair`, `user`, `invite`, `backup` |
 | `kaizen-client` | HTTP client for the API, with LAN discovery |
 | `kaizen-cli` | The `kaizen` command line app |
-
-The Slint desktop app arrives later in the roadmap.
+| `kaizen-desktop` | Desktop app (Slint) for macOS, Linux and Windows |
 
 ## Installing
 
@@ -97,6 +96,21 @@ kaizen export > kaizen-backup.json
 Every command takes `--json` for scripts. The session is kept in
 `~/.config/kaizen/cli.json` (mode 0600); `KAIZEN_SERVER` and `KAIZEN_TOKEN`
 override it.
+
+## Desktop app
+
+```sh
+cargo run -p kaizen-desktop
+```
+
+![Kaizen desktop, Today](docs/screenshots/desktop-today.png)
+
+Shows Today (overdue and today's tasks), Inbox, Upcoming, Habits and Goals.
+You can add tasks, tick tasks and habits off, and it refreshes every minute. It
+signs in with a pairing code or link, or with email and password, and shares
+its session with the `kaizen` CLI. On Linux, building needs
+`libfontconfig1-dev`, and running needs `libxkbcommon-x11-0` on X11. Set
+`SLINT_BACKEND=winit-software` where OpenGL is missing.
 
 ## Connecting an AI assistant (MCP)
 

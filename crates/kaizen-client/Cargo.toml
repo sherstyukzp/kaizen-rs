@@ -7,6 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+dirs.workspace = true
 mdns-sd.workspace = true
 reqwest.workspace = true
 rustls.workspace = true

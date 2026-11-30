@@ -23,6 +23,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Desktop app build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
       - name: Shell scripts
         run: |
           sh -n install.sh packaging/deb/postinst packaging/deb/postrm packaging/homebrew/render.sh
@@ -54,7 +56,8 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-zigbuild
-      - run: cargo zigbuild --workspace --release --locked --target ${{ matrix.target }}
+      # The desktop app is built natively on each OS below, not cross-compiled.
+      - run: cargo zigbuild --workspace --exclude kaizen-desktop --release --locked --target ${{ matrix.target }}
 
   macos:
     name: build macOS
