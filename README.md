@@ -26,11 +26,20 @@ cargo run -p kaizen-server -- user add --email you@example.com   # first account
 cargo run -p kaizen-server -- serve                               # http://0.0.0.0:8420
 cargo run -p kaizen-server -- invite                              # code for a family member
 cargo run -p kaizen-server -- backup
+cargo run -p kaizen-server -- status                              # running? which addresses?
+cargo run -p kaizen-server -- pair                                # QR code to sign a phone in
+sudo kaizen-server install                                        # systemd service (launchd on macOS)
 ```
+
+`install` as root on Linux creates a `kaizen` system user, keeps data in
+`/var/lib/kaizen` and starts at boot; without root it installs a user
+service. Later commands find the installed data directory on their own.
+The server announces itself on the LAN as `_kaizen._tcp` (mDNS) so apps can
+find it; set `mdns = false` in `config.toml` to turn that off.
 
 Data lives in `~/.kaizen` (override with `--data-dir` or `KAIZEN_DATA_DIR`):
 `kaizen.db`, an optional `config.toml` (`server_name`, `bind`, `port`,
-`open_registration`) and `backups/`. `KAIZEN_LOG=debug` turns on more logging.
+`open_registration`, `mdns`) and `backups/`. `KAIZEN_LOG=debug` turns on more logging.
 
 ## Connecting an AI assistant (MCP)
 

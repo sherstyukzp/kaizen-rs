@@ -1,6 +1,8 @@
 //! `kaizen-server`: the self-hosted Kaizen backend.
 
 mod config;
+mod net;
+mod service;
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -38,6 +40,27 @@ enum Command {
         /// Days until the code expires.
         #[arg(long, default_value_t = 7)]
         days: u32,
+    },
+    /// Install as a background service that starts at boot (systemd or
+    /// launchd). As root on Linux it runs as user `kaizen` with data in
+    /// /var/lib/kaizen.
+    Install {
+        /// Install for the current user even when run as root.
+        #[arg(long)]
+        user: bool,
+        /// Print what would be installed and do nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Stop and remove the background service. Data is kept.
+    Uninstall,
+    /// Show whether the server is installed and running, and its addresses.
+    Status,
+    /// Show a QR code that signs a phone or computer in to an account.
+    Pair {
+        /// The account to pair (default: the only account, or the admin).
+        #[arg(long)]
+        email: Option<String>,
     },
     /// Write a consistent copy of the database. Safe while the server runs.
     Backup {
@@ -96,13 +119,23 @@ async fn main() -> ExitCode {
         )
         .init();
     let cli = Cli::parse();
-    let data_dir = cli.data_dir.unwrap_or_else(config::default_data_dir);
+    let explicit_dir = cli.data_dir.clone();
+    // Without --data-dir, commands act on the installed service's data.
+    let data_dir = cli
+        .data_dir
+        .or_else(service::installed_data_dir)
+        .unwrap_or_else(config::default_data_dir);
     let result = match cli.command {
         Command::Serve(args) => serve(&data_dir, args).await,
         Command::User(cmd) => user(&data_dir, cmd).await,
         Command::Invite { days } => invite(&data_dir, days).await,
         Command::Backup { out } => backup(&data_dir, out).await,
+        Command::Install { user, dry_run } => install(explicit_dir.as_deref(), user, dry_run),
+        Command::Uninstall => uninstall(),
+        Command::Status => status(&data_dir).await,
+        Command::Pair { email } => pair(&data_dir, email).await,
     };
+    service::fix_ownership(&data_dir);
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -136,6 +169,18 @@ async fn serve(data_dir: &Path, args: ServeArgs) -> Result<()> {
         );
     }
     tokio::spawn(housekeeping(store.clone()));
+    let _mdns = if file.mdns {
+        let id = store.server_id().await.map_err(|e| e.to_string())?;
+        match net::advertise(&api.server_name, port, &id.to_string()) {
+            Ok(a) => Some(a),
+            Err(e) => {
+                tracing::warn!(error = %e, "mDNS announcement failed; apps need the address typed in");
+                None
+            }
+        }
+    } else {
+        None
+    };
 
     let state = AppState::new(store.clone(), api);
     let app = kaizen_api::router(state.clone()).merge(kaizen_mcp::router(state));
@@ -269,6 +314,141 @@ async fn invite(data_dir: &Path, days: u32) -> Result<()> {
     println!("{code}");
     eprintln!("Valid until {}", expires.format("%Y-%m-%d %H:%M UTC"));
     store.close().await;
+    Ok(())
+}
+
+fn install(data_dir: Option<&Path>, user_scope: bool, dry_run: bool) -> Result<()> {
+    let plan = service::plan(data_dir, user_scope)?;
+    if dry_run {
+        println!("# {}\n{}", plan.unit_path.display(), plan.unit);
+        return Ok(());
+    }
+    service::install(&plan)?;
+    println!("Installed {} ({:?})", plan.unit_path.display(), plan.scope);
+    println!("Binary: {}", plan.exe.display());
+    println!("Data: {}", plan.data_dir.display());
+    println!(
+        "Next: run `kaizen-server user add --email you@example.com`, then `kaizen-server pair`."
+    );
+    Ok(())
+}
+
+fn uninstall() -> Result<()> {
+    let unit = service::installed_unit().ok_or("no service is installed")?;
+    let scope = if unit.starts_with("/etc") {
+        service::Scope::System
+    } else {
+        service::Scope::User
+    };
+    let plan = service::Plan {
+        scope,
+        exe: PathBuf::new(),
+        data_dir: PathBuf::new(),
+        unit_path: unit.clone(),
+        unit: String::new(),
+    };
+    service::uninstall(&plan)?;
+    println!("Removed {}. Data was kept.", unit.display());
+    Ok(())
+}
+
+/// Asks the local server for /v1/info without an HTTP client dependency.
+async fn probe(port: u16) -> Option<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let fut = async {
+        let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .ok()?;
+        s.write_all(b"GET /v1/info HTTP/1.0\r\nHost: localhost\r\n\r\n")
+            .await
+            .ok()?;
+        let mut buf = Vec::new();
+        s.read_to_end(&mut buf).await.ok()?;
+        let text = String::from_utf8_lossy(&buf).into_owned();
+        text.split_once("\r\n\r\n").map(|(_, body)| body.to_owned())
+    };
+    tokio::time::timeout(Duration::from_secs(2), fut)
+        .await
+        .ok()
+        .flatten()
+}
+
+async fn status(data_dir: &Path) -> Result<()> {
+    let file = FileConfig::load(data_dir)?;
+    match service::installed_unit() {
+        Some(p) => println!("Service:  installed ({})", p.display()),
+        None => println!("Service:  not installed (run `kaizen-server install`)"),
+    }
+    println!("Data:     {}", data_dir.display());
+    match probe(file.port).await {
+        Some(body) => {
+            let info: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+            println!(
+                "Server:   running, {} {} on port {}",
+                info["name"].as_str().unwrap_or("Kaizen"),
+                info["version"].as_str().unwrap_or("?"),
+                file.port
+            );
+            if info["needs_setup"] == true {
+                println!("          no accounts yet: run `kaizen-server user add --email ...`");
+            }
+        }
+        None => println!("Server:   not reachable on port {}", file.port),
+    }
+    let addrs = net::lan_addresses();
+    if addrs.is_empty() {
+        println!("Network:  no LAN address found");
+    }
+    for ip in addrs {
+        println!("Address:  {}", net::http_url(ip, file.port));
+    }
+    Ok(())
+}
+
+async fn pair(data_dir: &Path, email: Option<String>) -> Result<()> {
+    let file = FileConfig::load(data_dir)?;
+    let store = open_store(data_dir).await?;
+    let err = |e: kaizen_store::Error| e.to_string();
+    let user = match email {
+        Some(e) => store
+            .user_by_email(&e)
+            .await
+            .map_err(err)?
+            .ok_or_else(|| format!("no account {e}"))?,
+        None => {
+            let users = store.list_users().await.map_err(err)?;
+            match users.len() {
+                0 => {
+                    return Err(
+                        "no accounts yet: run `kaizen-server user add --email ...` first".into(),
+                    );
+                }
+                1 => users.into_iter().next().ok_or("no accounts")?,
+                _ => return Err("several accounts: pass --email".into()),
+            }
+        }
+    };
+    let code = kaizen_api::issue_pair_code(&store, user.id)
+        .await
+        .map_err(|e| e.to_string())?;
+    store.close().await;
+
+    let addrs = net::lan_addresses();
+    let url = addrs.first().map_or_else(
+        || format!("http://localhost:{}", file.port),
+        |ip| net::http_url(*ip, file.port),
+    );
+    let link = net::pair_link(&url, &code.code, &file.server_name);
+    if let Some(qr) = net::qr_for_terminal(&link) {
+        println!("{qr}");
+    }
+    println!("Scan with the Kaizen app, or enter by hand:");
+    println!("  Server: {url}");
+    for ip in addrs.iter().skip(1) {
+        println!("          {}", net::http_url(*ip, file.port));
+    }
+    println!("  Code:   {}", code.code);
+    println!("Signs in as {}. Valid for 10 minutes, once.", user.email);
     Ok(())
 }
 

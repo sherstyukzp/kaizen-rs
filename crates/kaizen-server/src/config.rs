@@ -17,6 +17,8 @@ pub struct FileConfig {
     pub bind: String,
     pub port: u16,
     pub open_registration: bool,
+    /// Announce the server on the local network (mDNS `_kaizen._tcp`).
+    pub mdns: bool,
 }
 
 impl Default for FileConfig {
@@ -26,6 +28,7 @@ impl Default for FileConfig {
             bind: "0.0.0.0".into(),
             port: DEFAULT_PORT,
             open_registration: false,
+            mdns: true,
         }
     }
 }
