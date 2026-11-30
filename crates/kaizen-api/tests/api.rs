@@ -341,3 +341,24 @@ async fn goal_view_computes_progress() {
     assert_eq!(goals[0]["current_value"], 5000.0);
     assert_eq!(goals[0]["progress"], 0.5);
 }
+
+#[tokio::test]
+async fn pairing_signs_in_a_new_device_once() {
+    let c = Client::new().await;
+    let admin = c.admin().await;
+    let (s, p) = admin.post("/v1/me/pair-codes", json!({})).await;
+    assert_eq!(s, StatusCode::CREATED);
+    let code = p["code"].as_str().unwrap().to_lowercase();
+    let (s, v) = c
+        .post(
+            "/v1/auth/pair",
+            json!({"code": code, "device_name": "iPhone"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(v["user"]["email"], "admin@home.lan");
+    let phone = c.with_token(v["token"].as_str().unwrap());
+    assert_eq!(phone.get("/v1/me").await.0, StatusCode::OK);
+    let (s, _) = c.post("/v1/auth/pair", json!({"code": code})).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+}

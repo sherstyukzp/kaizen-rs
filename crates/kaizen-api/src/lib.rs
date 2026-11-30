@@ -28,7 +28,10 @@ use serde::Serialize;
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 
-pub use auth::{Auth, hash_password, new_secret, require_auth, secret_hash};
+pub use auth::{
+    Auth, PairCode, hash_password, issue_pair_code, new_secret, normalize_pair_code, require_auth,
+    secret_hash,
+};
 pub use error::ApiError;
 pub use openapi::spec as openapi_spec;
 

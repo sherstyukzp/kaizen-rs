@@ -244,6 +244,15 @@ fn build() -> Value {
             "requestBody": body(json!({ "type": "object", "required": ["email", "password"], "properties": {
                 "email": { "type": "string" }, "password": { "type": "string" }, "device_name": { "type": "string" } } })),
             "responses": with_errors(json!({ "200": ok("Signed in", schema_ref("Session")) })) } },
+        "/v1/auth/pair": { "post": { "tags": ["Auth"], "operationId": "pair", "security": [],
+            "description": "Sign a new device in with a pairing code (from `kaizen-server pair` or `POST /v1/me/pair-codes`). Dashes and case do not matter.",
+            "requestBody": body(json!({ "type": "object", "required": ["code"], "properties": {
+                "code": { "type": "string" }, "device_name": { "type": "string" } } })),
+            "responses": with_errors(json!({ "201": ok("Signed in", schema_ref("Session")) })) } },
+        "/v1/me/pair-codes": { "post": { "tags": ["Auth"], "operationId": "createPairCode",
+            "description": "A 10-minute code to sign another device in to this account.",
+            "responses": with_errors(json!({ "201": ok("Code", json!({ "type": "object", "required": ["code", "expires_at"], "properties": {
+                "code": { "type": "string" }, "expires_at": { "type": "string", "format": "date-time" } } })) })) } },
         "/v1/auth/logout": { "post": { "tags": ["Auth"], "operationId": "logout",
             "responses": { "204": { "description": "Token revoked" } } } },
         "/v1/me": { "get": { "tags": ["Auth"], "operationId": "me",
