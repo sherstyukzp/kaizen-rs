@@ -21,6 +21,27 @@ on anything from a Raspberry Pi to a desktop.
 
 The Slint desktop app arrives later in the roadmap.
 
+## Installing
+
+```sh
+# Linux (including Raspberry Pi) and macOS: binaries plus a boot-time service
+curl -fsSL https://raw.githubusercontent.com/sherstyukzp/kaizen-rs/main/install.sh | sh
+# only the binaries:  ... | sh -s -- --cli-only
+
+# Debian, Ubuntu, Raspberry Pi OS: kaizen_<version>_<arch>.deb from Releases
+sudo apt install ./kaizen_0.1.0-1_arm64.deb
+
+# Homebrew (macOS, Linux)
+brew install sherstyukzp/kaizen/kaizen && brew services start kaizen
+```
+
+Releases carry static binaries for x86_64, arm64 and armv7 Linux (musl, so
+any distro), macOS and Windows, with `SHA256SUMS`. The .deb runs the server
+as the `kaizen` user with data in `/var/lib/kaizen`. Tagging `vX.Y.Z` runs
+[release.yml](.github/workflows/release.yml), which also updates the
+[Homebrew tap](https://github.com/sherstyukzp/homebrew-kaizen) when the
+`HOMEBREW_TAP_TOKEN` secret is set.
+
 ## Running a server
 
 ```sh

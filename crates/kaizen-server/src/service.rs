@@ -282,9 +282,15 @@ pub fn fix_ownership(data_dir: &Path) {
 
 /// Whether a unit file is installed, and where.
 pub fn installed_unit() -> Option<PathBuf> {
-    let mut candidates = vec![PathBuf::from(format!(
-        "/etc/systemd/system/{UNIT_NAME}.service"
-    ))];
+    // /etc is where `install` writes; /lib is where the .deb puts it.
+    let mut candidates: Vec<PathBuf> = [
+        "/etc/systemd/system",
+        "/lib/systemd/system",
+        "/usr/lib/systemd/system",
+    ]
+    .iter()
+    .map(|d| PathBuf::from(format!("{d}/{UNIT_NAME}.service")))
+    .collect();
     if let Some(c) = dirs::config_dir() {
         candidates.push(c.join("systemd/user").join(format!("{UNIT_NAME}.service")));
     }
@@ -327,6 +333,29 @@ mod tests {
         assert!(u.contains("User=kaizen\n"));
         assert!(u.contains("ReadWritePaths=/var/lib/kaizen\n"));
         assert!(u.contains("WantedBy=multi-user.target\n"));
+    }
+
+    /// The .deb ships this unit; it must match what `install` would write.
+    /// `UPDATE_PACKAGING=1 cargo test` rewrites it.
+    #[test]
+    fn deb_unit_is_current() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../packaging/deb/kaizen-server.service"
+        );
+        let want = systemd_unit(
+            Path::new("/usr/bin/kaizen-server"),
+            Path::new(SYSTEM_DATA_DIR),
+            &Scope::System,
+        );
+        if std::env::var_os("UPDATE_PACKAGING").is_some() {
+            std::fs::write(path, &want).unwrap();
+        }
+        assert_eq!(
+            std::fs::read_to_string(path).unwrap_or_default(),
+            want,
+            "run UPDATE_PACKAGING=1 cargo test"
+        );
     }
 
     #[test]

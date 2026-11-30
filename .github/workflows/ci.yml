@@ -23,6 +23,10 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Shell scripts
+        run: |
+          sh -n install.sh packaging/deb/postinst packaging/deb/postrm packaging/homebrew/render.sh
+          shellcheck install.sh packaging/homebrew/render.sh
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked
       - run: cargo test --workspace --locked
